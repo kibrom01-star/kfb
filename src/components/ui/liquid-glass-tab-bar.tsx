@@ -138,29 +138,31 @@ export function useLiquidGlassDark(theme: LiquidGlassTheme = "system"): boolean 
   return isDark;
 }
 
-export function getLiquidGlassSurfaceStyle(isDark: boolean, opacity = 0.68): CSSProperties {
-  const baseFill = Math.max(0.58, Math.min(0.84, opacity < 0.4 ? (isDark ? 0.72 : 0.68) : opacity));
+export function getLiquidGlassSurfaceStyle(isDark: boolean, opacity = 0.84): CSSProperties {
+  const baseFill = isDark
+    ? Math.max(0.72, Math.min(0.90, opacity < 0.4 ? 0.82 : opacity))
+    : Math.max(0.80, Math.min(0.92, opacity < 0.4 ? 0.86 : opacity));
   return {
-    WebkitBackdropFilter: "blur(20px) saturate(185%)",
-    backdropFilter: "blur(20px) saturate(185%)",
+    WebkitBackdropFilter: "blur(16px) saturate(180%)",
+    backdropFilter: "blur(16px) saturate(180%)",
     backgroundColor: isDark
-      ? `rgba(15, 23, 42, ${baseFill})`
-      : `rgba(255, 255, 255, ${baseFill})`,
+      ? `rgba(10, 14, 24, ${baseFill})`
+      : `rgba(0, 0, 0, ${baseFill})`,
     border: isDark
       ? "1px solid rgba(255, 255, 255, 0.20)"
-      : "1px solid rgba(255, 255, 255, 0.75)",
+      : "1px solid rgba(255, 255, 255, 0.18)",
     boxShadow: isDark
       ? [
           "inset 0 1px 0 0 rgba(255, 255, 255, 0.28)",
           "inset 0 -1px 0 0 rgba(255, 255, 255, 0.08)",
-          "0 14px 34px -8px rgba(0, 0, 0, 0.55)",
-          "0 4px 12px -2px rgba(0, 0, 0, 0.35)",
+          "0 14px 34px -8px rgba(0, 0, 0, 0.58)",
+          "0 4px 12px -2px rgba(0, 0, 0, 0.36)",
         ].join(", ")
       : [
-          "inset 0 1px 0 0 rgba(255, 255, 255, 0.78)",
-          "inset 0 -1px 0 0 rgba(255, 255, 255, 0.24)",
-          "0 14px 34px -8px rgba(15, 23, 42, 0.20)",
-          "0 4px 12px -2px rgba(15, 23, 42, 0.09)",
+          "inset 0 1px 0 0 rgba(255, 255, 255, 0.24)",
+          "inset 0 -1px 0 0 rgba(255, 255, 255, 0.08)",
+          "0 14px 34px -8px rgba(0, 0, 0, 0.52)",
+          "0 4px 12px -2px rgba(0, 0, 0, 0.30)",
         ].join(", "),
   };
 }
@@ -272,9 +274,8 @@ export function LiquidGlassTabBar({
     onTabPress?.(clamped);
   };
 
-  // Keep translucent frosted fill readable across browsers and standalone WebViews
-  const baseFill = Math.max(0.58, Math.min(0.84, pillOpacity < 0.4 ? (isDark ? 0.72 : 0.68) : pillOpacity));
-  const dockStyle = getLiquidGlassSurfaceStyle(isDark, baseFill);
+  // Keep translucent black liquid-glass fill readable across browsers and standalone WebViews
+  const dockStyle = getLiquidGlassSurfaceStyle(isDark, pillOpacity);
 
   const pillStyle: CSSProperties = {
     width: `${100 / count}%`,
@@ -284,7 +285,7 @@ export function LiquidGlassTabBar({
     backdropFilter: "blur(16px) saturate(180%)",
     background: isDark
       ? "linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.14) 100%)"
-      : "linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(241, 245, 249, 0.78) 100%)",
+      : "linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.15) 100%)",
     boxShadow: isDark
       ? [
           "inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.44)",
@@ -292,9 +293,9 @@ export function LiquidGlassTabBar({
           "0 6px 16px -4px rgba(0, 0, 0, 0.42)",
         ].join(", ")
       : [
-          "inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.90)",
-          "inset 0 -1px 1px 0 rgba(255, 255, 255, 0.35)",
-          "0 6px 16px -4px rgba(15, 23, 42, 0.16)",
+          "inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.40)",
+          "inset 0 -1px 1px 0 rgba(255, 255, 255, 0.12)",
+          "0 6px 16px -4px rgba(0, 0, 0, 0.45)",
         ].join(", "),
   };
 
@@ -337,8 +338,8 @@ export function LiquidGlassTabBar({
                     ? "text-white"
                     : "text-white/70 hover:text-white/95"
                   : isActive
-                    ? "text-slate-950"
-                    : "text-slate-800/75 hover:text-slate-950"
+                    ? "text-white font-bold"
+                    : "text-white/80 hover:text-white"
               )}
             >
               <span
@@ -396,7 +397,7 @@ export function LiquidGlassArrowToggle({
         "w-11 h-11 rounded-full flex items-center justify-center cursor-pointer select-none",
         "transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-1",
-        isDark ? "text-white" : "text-slate-950",
+        "text-white",
         className
       )}
     >

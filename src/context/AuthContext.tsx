@@ -11,16 +11,49 @@ import { auth, googleProvider } from "../lib/firebase";
 import { ensureUserWorkspace, joinSharedWorkspaceByOwnerId } from "../lib/firestoreSync";
 import { notify } from "../lib/notify";
 
+const REDIRECT_PENDING_KEY = "app_google_redirect_pending";
+
 function isDesktopWebView2Host(): boolean {
   return typeof window !== "undefined" && Boolean((window as unknown as { chrome?: { webview?: unknown } }).chrome?.webview);
 }
 
+function isEmbeddedIframe(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
+
 function isStandalonePwa(): boolean {
   if (typeof window === "undefined") return false;
+  const mq = (query: string) => {
+    try {
+      return window.matchMedia?.(query).matches === true;
+    } catch {
+      return false;
+    }
+  };
   return (
-    window.matchMedia?.("(display-mode: standalone)").matches === true ||
-    (window.navigator as Navigator & { standalone?: boolean }).standalone === true
+    mq("(display-mode: standalone)") ||
+    mq("(display-mode: fullscreen)") ||
+    mq("(display-mode: minimal-ui)") ||
+    mq("(display-mode: window-controls-overlay)") ||
+    (window.navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    document.referrer.startsWith("android-app://")
   );
+}
+
+function isIOSSafariStandalone(): boolean {
+  if (typeof window === "undefined") return false;
+  const ua = window.navigator.userAgent || "";
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  return isIOS && isStandalonePwa();
+}
+
+function canRedirectSignIn(): boolean {
+  return !isEmbeddedIframe() && !isDesktopWebView2Host();
 }
 
 interface AuthContextValue {
@@ -30,9 +63,11 @@ interface AuthContextValue {
   isWorkspaceOwner: boolean;
   authModalOpen: boolean;
   signingIn: boolean;
+  canUseRedirectSignIn: boolean;
   openAuthModal: () => void;
   closeAuthModal: () => void;
   signInWithGoogle: () => Promise<boolean>;
+  signInWithGoogleRedirect: () => Promise<boolean>;
   signOutCloud: () => Promise<void>;
   joinWorkspace: (workspaceOwnerId: string) => Promise<{ ok: boolean; error?: string }>;
   switchToPersonalWorkspace: () => Promise<void>;
@@ -47,6 +82,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isWorkspaceOwner, setIsWorkspaceOwner] = useState(true);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
+  const canUseRedirectSignIn = canRedirectSignIn();
 
   const resolveWorkspace = useCallback(async (firebaseUser: User) => {
     const email = firebaseUser.email;
@@ -68,6 +104,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
       if (firebaseUser) {
+        try {
+          sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+        } catch {
+          // ignore storage errors
+        }
         void resolveWorkspace(firebaseUser);
       } else {
         setWorkspaceId(null);
@@ -76,16 +117,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAuthReady(true);
     });
 
-    // Complete redirect-based sign-in (used as fallback on installed standalone PWAs)
+    // Complete redirect-based sign-in (used on installed PWAs and Vercel web when pop-ups are blocked)
     void getRedirectResult(auth)
       .then(async (cred) => {
+        let wasPending = false;
+        try {
+          wasPending = sessionStorage.getItem(REDIRECT_PENDING_KEY) === "1";
+          sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+        } catch {
+          // ignore storage errors
+        }
         if (cred?.user) {
           await resolveWorkspace(cred.user);
           setAuthModalOpen(false);
           notify.success(`Cloud sync active for ${cred.user.displayName || cred.user.email}.`);
+        } else if (wasPending && !auth.currentUser) {
+          notify.info(
+            "Google sign-in did not complete after returning. Try again in your browser with pop-ups allowed or check Firebase Authorized domains."
+          );
         }
       })
       .catch((err: unknown) => {
+        try {
+          sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+        } catch {
+          // ignore storage errors
+        }
         const code = (err as { code?: string })?.code || "";
         if (code === "auth/unauthorized-domain") {
           const host = typeof window !== "undefined" ? window.location.hostname : "this domain";
@@ -99,7 +156,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => unsubscribe();
   }, [resolveWorkspace]);
 
+  const signInWithGoogleRedirect = useCallback(async (): Promise<boolean> => {
+    setSigningIn(true);
+    try {
+      try {
+        sessionStorage.setItem(REDIRECT_PENDING_KEY, "1");
+      } catch {
+        // ignore storage errors
+      }
+      await signInWithRedirect(auth, googleProvider);
+      return true;
+    } catch (redirectErr: unknown) {
+      try {
+        sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+      } catch {
+        // ignore storage errors
+      }
+      const code = (redirectErr as { code?: string })?.code || "";
+      if (code === "auth/unauthorized-domain") {
+        const host = typeof window !== "undefined" ? window.location.hostname : "this domain";
+        notify.error(`Sign-in blocked: add "${host}" to Firebase Console → Authentication → Settings → Authorized domains.`);
+        return false;
+      }
+      console.error("Redirect sign-in error:", redirectErr);
+      notify.error("Could not start Google redirect sign-in. Open this app in your browser and allow pop-ups or check Authorized domains.");
+      return false;
+    } finally {
+      setSigningIn(false);
+    }
+  }, []);
+
   const signInWithGoogle = useCallback(async (): Promise<boolean> => {
+    // iOS standalone PWAs always block or break pop-ups; go directly via same-tab redirect
+    if (isIOSSafariStandalone() && canRedirectSignIn()) {
+      return signInWithGoogleRedirect();
+    }
+
     setSigningIn(true);
     try {
       const cred = await signInWithPopup(auth, googleProvider);
@@ -117,17 +209,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       if (
         (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") &&
-        isStandalonePwa() &&
-        !isDesktopWebView2Host()
+        canRedirectSignIn()
       ) {
-        try {
-          await signInWithRedirect(auth, googleProvider);
-          return true;
-        } catch (redirectErr) {
-          console.error("Redirect fallback error:", redirectErr);
-          notify.error("Could not open Google sign-in in standalone mode. Open the app in your browser to sign in once.");
-          return false;
-        }
+        // Automatically switch to same-tab redirect on Vercel web & installed PWAs when pop-ups are blocked
+        return signInWithGoogleRedirect();
       }
       if (code === "auth/unauthorized-domain") {
         const host = typeof window !== "undefined" ? window.location.hostname : "this domain";
@@ -135,7 +220,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
       if (code === "auth/popup-blocked") {
-        notify.error("Pop-up blocked by browser or app host. Allow pop-ups and try again.");
+        notify.error("Pop-up blocked by browser or app host. Allow pop-ups for this site and try again.");
         return false;
       }
       if (code === "auth/network-request-failed") {
@@ -148,7 +233,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setSigningIn(false);
     }
-  }, [resolveWorkspace]);
+  }, [resolveWorkspace, signInWithGoogleRedirect]);
 
   const signOutCloud = useCallback(async () => {
     try {
@@ -207,9 +292,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isWorkspaceOwner,
         authModalOpen,
         signingIn,
+        canUseRedirectSignIn,
         openAuthModal: () => setAuthModalOpen(true),
         closeAuthModal: () => setAuthModalOpen(false),
         signInWithGoogle,
+        signInWithGoogleRedirect,
         signOutCloud,
         joinWorkspace,
         switchToPersonalWorkspace,

@@ -3,7 +3,14 @@ import { Cloud, ShieldCheck, Smartphone, WifiOff, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 
 export const AuthModal: React.FC = () => {
-  const { authModalOpen, closeAuthModal, signInWithGoogle, signingIn } = useAuth();
+  const {
+    authModalOpen,
+    closeAuthModal,
+    signInWithGoogle,
+    signInWithGoogleRedirect,
+    canUseRedirectSignIn,
+    signingIn,
+  } = useAuth();
 
   if (!authModalOpen) return null;
 
@@ -73,6 +80,17 @@ export const AuthModal: React.FC = () => {
             </svg>
             <span>{signingIn ? "Connecting..." : "Continue with Google"}</span>
           </button>
+
+          {canUseRedirectSignIn && (
+            <button
+              type="button"
+              disabled={signingIn}
+              onClick={() => void signInWithGoogleRedirect()}
+              className="w-full py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer disabled:opacity-60"
+            >
+              Use Same-Tab Redirect Sign-In
+            </button>
+          )}
 
           <button
             type="button"

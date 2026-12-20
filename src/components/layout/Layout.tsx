@@ -6,7 +6,6 @@ import {
   Bell,
   Boxes,
   Calculator,
-  Check,
   ChevronLeft,
   ChevronRight,
   Cloud,
@@ -24,7 +23,6 @@ import {
   Mail,
   Menu,
   Package,
-  Palette,
   PanelLeft,
   Receipt,
   Search,
@@ -46,6 +44,14 @@ import { useAuth } from "../../context/AuthContext";
 import { RoleAvatar, RoleIcon, RoleSwitcherModal, useRole } from "../../context/RoleContext";
 import { cn, formatDateWithDay, todayISO } from "../../lib/format";
 import { getCompanyPrintDetails } from "../../lib/constants";
+import {
+  APP_THEME_CHANGE_EVENT,
+  DESKTOP_MEDIA_QUERY,
+  applyAppTheme,
+  getCurrentDeviceProfile,
+  getStoredDeviceTheme,
+  type AppTheme,
+} from "../../lib/theme";
 import {
   DIGIT_NAV_ALIASES,
   APP_SHORTCUT_CALCULATOR_EVENT,
@@ -117,21 +123,6 @@ interface NavSection {
 }
 
 const SIDEBAR_COLLAPSED_KEY = "app_sidebar_collapsed_v1";
-const GLASS_THEME_KEY = "app_glass_theme_v1";
-
-type GlassTheme = "auto" | "sunset" | "obsidian";
-
-const GLASS_THEME_OPTIONS: {
-  id: GlassTheme;
-  label: string;
-  desc: string;
-  swatch: string;
-  metaColor: string;
-}[] = [
-  { id: "auto", label: "Auto", desc: "Match device", swatch: "linear-gradient(135deg, #fdba74 0%, #0f172a 100%)", metaColor: "#f6edea" },
-  { id: "sunset", label: "Daylight", desc: "Warm light glass", swatch: "linear-gradient(135deg, #fdba74 0%, #f9a8d4 100%)", metaColor: "#f6edea" },
-  { id: "obsidian", label: "Obsidian", desc: "Smoked dark glass", swatch: "linear-gradient(135deg, #1e293b 0%, #020617 100%)", metaColor: "#060c18" },
-];
 
 function useAnimatedDisclosure(durationMs = 200) {
   const [open, setOpen] = useState(false);
@@ -163,13 +154,7 @@ export function Layout({ children }: LayoutProps) {
     }
   });
   const sidebarCollapsed = !sidebarHovered && !sidebarPinned;
-  const [glassTheme, setGlassTheme] = useState<GlassTheme>(() => {
-    try {
-      const saved = localStorage.getItem(GLASS_THEME_KEY);
-      if (saved === "sunset" || saved === "obsidian" || saved === "auto") return saved;
-    } catch {}
-    return "auto";
-  });
+  const [mobileTheme, setMobileTheme] = useState<AppTheme>(() => getStoredDeviceTheme("mobile"));
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const alertsMenu = useAnimatedDisclosure(200);
@@ -224,34 +209,24 @@ export function Layout({ children }: LayoutProps) {
   }, [sidebarPinned]);
 
   useEffect(() => {
-    const mq =
-      typeof window !== "undefined" && typeof window.matchMedia === "function"
-        ? window.matchMedia("(prefers-color-scheme: dark)")
-        : null;
-
-    const applyTheme = () => {
-      const resolvedDark = glassTheme === "obsidian" || (glassTheme === "auto" && Boolean(mq?.matches));
-      const resolvedAttr = resolvedDark ? "obsidian" : "sunset";
-      document.documentElement.classList.toggle("dark", resolvedDark);
-      document.documentElement.setAttribute("data-glass-theme", resolvedAttr);
-      const metaTheme = document.querySelector('meta[name="theme-color"]');
-      if (metaTheme) {
-        metaTheme.setAttribute("content", resolvedDark ? "#060c18" : "#f6edea");
-      }
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia(DESKTOP_MEDIA_QUERY);
+    const syncProfile = () => {
+      applyAppTheme(getStoredDeviceTheme(mq.matches ? "desktop" : "mobile"));
+    };
+    const syncStored = () => {
+      setMobileTheme(getStoredDeviceTheme("mobile"));
+      applyAppTheme(getStoredDeviceTheme(getCurrentDeviceProfile()));
     };
 
-    applyTheme();
-    try {
-      localStorage.setItem(GLASS_THEME_KEY, glassTheme);
-    } catch {
-      // ignore storage errors
-    }
-
-    if (glassTheme === "auto" && mq) {
-      mq.addEventListener?.("change", applyTheme);
-      return () => mq.removeEventListener?.("change", applyTheme);
-    }
-  }, [glassTheme]);
+    syncProfile();
+    window.addEventListener(APP_THEME_CHANGE_EVENT, syncStored);
+    mq.addEventListener?.("change", syncProfile);
+    return () => {
+      window.removeEventListener(APP_THEME_CHANGE_EVENT, syncStored);
+      mq.removeEventListener?.("change", syncProfile);
+    };
+  }, []);
 
   const [recoverableDrafts, setRecoverableDrafts] = useState<DraftEnvelope[]>(() =>
     getRecoverableModalDrafts()
@@ -961,49 +936,6 @@ export function Layout({ children }: LayoutProps) {
           <PWAInstallButton />
         </div>
       </div>
-
-      {/* Glass Theme Selector */}
-      <div className="p-3 space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
-            <Palette className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-            Glass Theme
-          </span>
-          <span className="text-[10px] font-medium text-slate-500">
-            {GLASS_THEME_OPTIONS.find((t) => t.id === glassTheme)?.label}
-          </span>
-        </div>
-        <div className="grid grid-cols-3 gap-1.5">
-          {GLASS_THEME_OPTIONS.map((opt) => {
-            const active = glassTheme === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setGlassTheme(opt.id)}
-                className={cn(
-                  "flex items-center gap-1.5 p-2 rounded-xl border text-left cursor-pointer transition-all",
-                  active
-                    ? "border-sky-500/70 bg-white/85 dark:bg-slate-800/90 shadow-sm"
-                    : "border-slate-900/8 dark:border-white/10 bg-white/45 dark:bg-slate-900/50 hover:bg-white/75 dark:hover:bg-slate-800/70"
-                )}
-              >
-                <span
-                  className="w-3.5 h-3.5 rounded-full shrink-0 border border-slate-900/15 dark:border-white/25 shadow-inner"
-                  style={{ background: opt.swatch }}
-                  aria-hidden="true"
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] font-bold text-slate-900 dark:text-slate-100 leading-tight truncate">
-                    {opt.label}
-                  </span>
-                </span>
-                {active && <Check className="w-3 h-3 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true" />}
-              </button>
-            );
-          })}
-        </div>
-      </div>
     </div>
   );
 
@@ -1453,7 +1385,7 @@ export function Layout({ children }: LayoutProps) {
             <LiquidGlassArrowToggle
               open={mobileNavVisible}
               onClick={() => setMobileNavVisible((v) => !v)}
-              theme="system"
+              theme={mobileTheme === "obsidian" ? "dark" : "light"}
               opacity={0.2}
               className={cn(
                 "pointer-events-auto z-50",
@@ -1474,7 +1406,7 @@ export function Layout({ children }: LayoutProps) {
               <LiquidGlassTabBar
                 variant="dock"
                 pillOpacity={0.2}
-                theme="system"
+                theme={mobileTheme === "obsidian" ? "dark" : "light"}
                 labels={["Home", "Sales", "Production", "Pumice", "Menu"]}
                 icons={[
                   <Home key="home" className="w-[18px] h-[18px]" aria-hidden="true" />,

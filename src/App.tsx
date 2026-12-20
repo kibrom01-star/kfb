@@ -11,6 +11,13 @@ import { PWAUpdatePrompt } from "./components/common/PWAUpdatePrompt";
 import { AuthProvider } from "./context/AuthContext";
 import { AuthModal } from "./components/auth/AuthModal";
 import type { UnifiedReportTab } from "./components/finance/FinancialSummaryView";
+import {
+  APP_THEME_CHANGE_EVENT,
+  DESKTOP_MEDIA_QUERY,
+  applyAppTheme,
+  getCurrentDeviceProfile,
+  getStoredDeviceTheme,
+} from "./lib/theme";
 
 // Eagerly load core dashboard view
 import { Dashboard } from "./components/dashboard/Dashboard";
@@ -171,31 +178,24 @@ function AppContent() {
 export default function App() {
   React.useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const mq = window.matchMedia(DESKTOP_MEDIA_QUERY);
     const sync = () => {
-      try {
-        const saved = localStorage.getItem("app_glass_theme_v1");
-        if (saved === "obsidian") {
-          document.documentElement.classList.add("dark");
-          document.documentElement.setAttribute("data-glass-theme", "obsidian");
-          return;
-        }
-        if (saved === "sunset") {
-          document.documentElement.classList.remove("dark");
-          document.documentElement.setAttribute("data-glass-theme", "sunset");
-          return;
-        }
-      } catch {}
-      document.documentElement.classList.toggle("dark", mq.matches);
-      document.documentElement.setAttribute("data-glass-theme", mq.matches ? "obsidian" : "sunset");
+      applyAppTheme(getStoredDeviceTheme(getCurrentDeviceProfile()));
     };
     sync();
+    window.addEventListener(APP_THEME_CHANGE_EVENT, sync);
     if (typeof mq.addEventListener === "function") {
       mq.addEventListener("change", sync);
-      return () => mq.removeEventListener("change", sync);
+      return () => {
+        mq.removeEventListener("change", sync);
+        window.removeEventListener(APP_THEME_CHANGE_EVENT, sync);
+      };
     }
     mq.addListener?.(sync);
-    return () => mq.removeListener?.(sync);
+    return () => {
+      mq.removeListener?.(sync);
+      window.removeEventListener(APP_THEME_CHANGE_EVENT, sync);
+    };
   }, []);
 
   return (

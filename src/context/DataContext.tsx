@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { getCurrentDeviceProfile, getStoredDeviceTheme, saveDeviceTheme } from "../lib/theme";
 import type {
   CompanySettings,
   Machine,
@@ -481,17 +482,9 @@ const DataContext = createContext<DataContextType | null>(null);
 export const mergeLabourRates = mergeLabourRatesHelper;
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<"light" | "dark">(() => {
-    try {
-      const savedGlass = localStorage.getItem("app_glass_theme_v1");
-      if (savedGlass === "obsidian") return "dark";
-      if (savedGlass === "sunset") return "light";
-      if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
-        return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-      }
-    } catch {}
-    return "light";
-  });
+  const [theme, setTheme] = useState<"light" | "dark">(() =>
+    getStoredDeviceTheme(getCurrentDeviceProfile()) === "obsidian" ? "dark" : "light"
+  );
 
   useEffect(() => {
     const syncFromDom = () => {
@@ -510,14 +503,16 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleTheme = useCallback(() => {
+    const profile = getCurrentDeviceProfile();
+    if (profile === "desktop") {
+      saveDeviceTheme("desktop", "sunset");
+      setTheme("light");
+      return;
+    }
     setTheme((prev) => {
       const next = prev === "dark" ? "light" : "dark";
       const nextGlass = next === "dark" ? "obsidian" : "sunset";
-      document.documentElement.classList.toggle("dark", next === "dark");
-      document.documentElement.setAttribute("data-glass-theme", nextGlass);
-      try {
-        localStorage.setItem("app_glass_theme_v1", nextGlass);
-      } catch {}
+      saveDeviceTheme(profile, nextGlass);
       return next;
     });
   }, []);
