@@ -1,0 +1,236 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile storing private email and active shared workspace pointer.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication UID matching document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email address.",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown inside the workspace.",
+          "maxLength": 120
+        },
+        "activeWorkspaceId": {
+          "type": "string",
+          "description": "Workspace ID this phone currently syncs with.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "email", "displayName", "activeWorkspaceId", "createdAt", "updatedAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Shared company workspace synchronized across authorized mobile devices.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Workspace identifier matching document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Factory or company display name.",
+          "maxLength": 120
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "UID of the workspace owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schemaVersion": {
+          "type": "integer",
+          "description": "Workspace data schema version."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["id", "name", "ownerUid", "schemaVersion", "createdAt", "updatedAt"]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Authorized staff account belonging to a shared workspace.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Member Firebase Authentication UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Member Google email address.",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Member display name.",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "manager", "cashier"],
+          "description": "Access tier inside the workspace."
+        },
+        "addedBy": {
+          "type": "string",
+          "description": "UID of the owner or invite flow that added this member.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when membership was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when membership was last updated."
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "addedBy", "createdAt", "updatedAt"]
+    },
+    "WorkspaceInvite": {
+      "title": "WorkspaceInvite",
+      "description": "Pending invitation granting a verified Google email access to join the workspace.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Lowercase email address authorized to join.",
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "enum": ["manager", "cashier"],
+          "description": "Role assigned when the invited staff member joins."
+        },
+        "invitedBy": {
+          "type": "string",
+          "description": "UID of the workspace owner who issued the invite.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when invite was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when invite was updated."
+        }
+      },
+      "required": ["email", "role", "invitedBy", "createdAt", "updatedAt"]
+    },
+    "WorkspaceSlice": {
+      "title": "WorkspaceSlice",
+      "description": "Domain-sharded native map snapshot synced in real time across devices.",
+      "type": "object",
+      "properties": {
+        "sliceId": {
+          "type": "string",
+          "enum": ["config", "operations", "sales", "materials", "finance", "documents", "audit"],
+          "description": "Logical domain slice identifier."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Structured native map containing domain entities for this slice."
+        },
+        "revision": {
+          "type": "integer",
+          "description": "Monotonic integer incremented on each device update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of the authenticated user who performed the write.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Email of the user who performed the write.",
+          "maxLength": 254
+        },
+        "deviceId": {
+          "type": "string",
+          "description": "Client instance identifier to avoid echo updates.",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when slice was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when slice was last modified."
+        }
+      },
+      "required": ["sliceId", "payload", "revision", "updatedBy", "updatedByEmail", "deviceId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and active workspace selection."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Shared company workspace master record."
+    },
+    "/workspaces/{workspaceId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Authorized members for the workspace."
+    },
+    "/workspaces/{workspaceId}/invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/WorkspaceInvite" },
+      "description": "Pending email invites allowing colleagues to join the workspace."
+    },
+    "/workspaces/{workspaceId}/slices/{sliceId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSlice" },
+      "description": "Real-time domain slices containing operational and financial records."
+    }
+  }
+}

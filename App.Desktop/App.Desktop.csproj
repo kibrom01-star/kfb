@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+
+    <AssemblyName>KFB</AssemblyName>
+    <RootNamespace>App.Desktop</RootNamespace>
+    <Product>Block Manufacturing</Product>
+    <Title>Block Manufacturing Desktop</Title>
+    <Company>Block Manufacturing</Company>
+    <Version>4.06</Version>
+    <AssemblyVersion>4.0.6.0</AssemblyVersion>
+    <FileVersion>4.0.6.0</FileVersion>
+
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.14" />
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.14" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Resources\app.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+  <!-- Pure WinForms host: exclude unused WebView2 WPF assembly to prevent WindowsBase 4.0 vs 5.0 MSB3277 conflicts -->
+  <Target Name="RemoveUnusedWebView2WpfReference" BeforeTargets="ResolveAssemblyReferences" Condition="'$(UseWindowsForms)' == 'true' and '$(UseWPF)' != 'true'">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Automatically bundle built Vite frontend (../dist) alongside KFB.exe -->
+  <Target Name="CopyFrontendDistOnBuild" AfterTargets="Build">
+    <ItemGroup>
+      <FrontendDistFiles Include="..\dist\**\*" Condition="Exists('..\dist\index.html')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(FrontendDistFiles)" DestinationFiles="@(FrontendDistFiles->'$(OutputPath)frontend\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="Exists('..\dist\index.html')" />
+  </Target>
+
+  <Target Name="CopyFrontendDistOnPublish" AfterTargets="Publish">
+    <ItemGroup>
+      <FrontendPublishFiles Include="..\dist\**\*" Condition="Exists('..\dist\index.html')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(FrontendPublishFiles)" DestinationFiles="@(FrontendPublishFiles->'$(PublishDir)frontend\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="Exists('..\dist\index.html')" />
+  </Target>
+
+</Project>

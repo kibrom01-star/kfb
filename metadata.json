@@ -1,0 +1,6 @@
+{
+  "name": "Block Manufacturing",
+  "description": "A minimalist hollow concrete block manufacturing management system.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

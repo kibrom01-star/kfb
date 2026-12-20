@@ -1,0 +1,13 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+App.Desktop/bin/
+App.Desktop/obj/
+App.Desktop/frontend/
+installer/*.exe
+*.zip
