@@ -654,9 +654,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const cloudSliceHashesRef = useRef<Partial<Record<SliceId, string>>>({});
   const cloudSliceRevisionsRef = useRef<Partial<Record<SliceId, number>>>({});
   const cloudReadyWorkspaceRef = useRef<string | null>(null);
-  const skipNextCloudSyncRef = useRef<boolean>(false);
   const cloudSyncTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cloudSyncInFlightRef = useRef<boolean>(false);
+  const cloudSyncQueuedRef = useRef<boolean>(false);
+  const cloudSyncForceQueuedRef = useRef<boolean>(false);
+  const cloudInFlightSlicesRef = useRef<Set<SliceId>>(new Set());
   const [syncState, setSyncState] = useState<SyncStatusState>({
     status: "disconnected",
     pendingWrites: false,
@@ -932,16 +934,21 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     auditLogs,
   ]);
 
-  // Flush changed domain slices to Firestore (queues locally if offline)
+  // Flush changed domain slices to Firestore immediately (queues follow-up edits without dropping any)
   const flushCloudSync = useCallback(
     async (forceAll = false) => {
       if (
         !cloudUser?.uid ||
         !activeWorkspaceId ||
         cloudReadyWorkspaceRef.current !== activeWorkspaceId ||
-        !latestDataRef.current ||
-        cloudSyncInFlightRef.current
+        !latestDataRef.current
       ) {
+        return;
+      }
+
+      if (cloudSyncInFlightRef.current) {
+        cloudSyncQueuedRef.current = true;
+        if (forceAll) cloudSyncForceQueuedRef.current = true;
         return;
       }
 
@@ -970,18 +977,26 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       try {
         for (const item of changed) {
           const knownRevision = cloudSliceRevisionsRef.current[item.sliceId] || 0;
-          cloudSliceHashesRef.current[item.sliceId] = item.hash;
-          const res = await writeWorkspaceSlice({
-            workspaceId: activeWorkspaceId,
-            sliceId: item.sliceId,
-            payload: item.payload,
-            knownRevision,
-            deviceId: localDeviceIdRef.current,
-          });
-          if (res.oversized) {
-            oversizedDetected = true;
-          } else if (!res.skipped) {
-            cloudSliceRevisionsRef.current[item.sliceId] = res.newRevision;
+          cloudInFlightSlicesRef.current.add(item.sliceId);
+          try {
+            const res = await writeWorkspaceSlice({
+              workspaceId: activeWorkspaceId,
+              sliceId: item.sliceId,
+              payload: item.payload,
+              knownRevision,
+              deviceId: localDeviceIdRef.current,
+            });
+            if (res.oversized) {
+              oversizedDetected = true;
+            } else if (!res.skipped) {
+              cloudSliceHashesRef.current[item.sliceId] = item.hash;
+              cloudSliceRevisionsRef.current[item.sliceId] = Math.max(
+                cloudSliceRevisionsRef.current[item.sliceId] || 0,
+                res.newRevision
+              );
+            }
+          } finally {
+            cloudInFlightSlicesRef.current.delete(item.sliceId);
           }
         }
         setSyncState((prev) => ({
@@ -1004,6 +1019,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         }));
       } finally {
         cloudSyncInFlightRef.current = false;
+        if (cloudSyncQueuedRef.current) {
+          const nextForce = cloudSyncForceQueuedRef.current;
+          cloudSyncQueuedRef.current = false;
+          cloudSyncForceQueuedRef.current = false;
+          void flushCloudSync(nextForce);
+        }
       }
     },
     [cloudUser?.uid, activeWorkspaceId]
@@ -1011,16 +1032,23 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const triggerCloudSyncNow = useCallback(async () => {
     if (!cloudUser?.uid || !activeWorkspaceId) return;
+    if (cloudSyncTimeoutRef.current) {
+      clearTimeout(cloudSyncTimeoutRef.current);
+      cloudSyncTimeoutRef.current = null;
+    }
     await flushCloudSync(true);
   }, [cloudUser?.uid, activeWorkspaceId, flushCloudSync]);
 
-  // Real-time Firestore listener (auto-sync across multiple phones + offline cache)
+  // Real-time Firestore listener (auto-sync across phones, desktop & browser tabs + offline cache)
   const cloudUid = cloudUser?.uid || null;
   useEffect(() => {
     if (!authReady || !cloudUid || !activeWorkspaceId || !isDataLoaded) {
       cloudReadyWorkspaceRef.current = null;
       cloudSliceHashesRef.current = {};
       cloudSliceRevisionsRef.current = {};
+      cloudSyncQueuedRef.current = false;
+      cloudSyncForceQueuedRef.current = false;
+      cloudInFlightSlicesRef.current.clear();
       if (cloudSyncTimeoutRef.current) {
         clearTimeout(cloudSyncTimeoutRef.current);
         cloudSyncTimeoutRef.current = null;
@@ -1050,12 +1078,13 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       localDeviceId: localDeviceIdRef.current,
       onSnapshotData: ({
         mergedPayload,
+        slicePayloads,
+        sliceDevices,
         revisions,
         sliceHashes,
         hasAnyDocs,
         pendingWrites,
         fromCache,
-        onlyLocalDeviceEcho,
       }) => {
         for (const sliceId of ALL_SLICE_IDS) {
           const rev = revisions[sliceId];
@@ -1075,24 +1104,49 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
           if (hasAnyDocs && (cloudHasData || !localHasData)) {
             cloudSliceHashesRef.current = { ...sliceHashes };
-            skipNextCloudSyncRef.current = true;
             applyLoadedPayload(mergedPayload);
           } else {
-            // Empty cloud workspace or local phone has records to upload first
+            // Empty cloud workspace or local device has records to upload first
             void flushCloudSync(true);
           }
-        } else if (!onlyLocalDeviceEcho) {
+        } else {
+          // Apply ONLY the specific slices that changed remotely so concurrent local edits stay intact
+          const remotePatch: Record<string, unknown> = {};
+          const localSlices = latestDataRef.current
+            ? splitDataIntoSlices(latestDataRef.current as Record<string, unknown>)
+            : null;
           let changedRemotely = false;
+
           for (const sliceId of ALL_SLICE_IDS) {
             const incomingHash = sliceHashes[sliceId];
-            if (incomingHash && incomingHash !== cloudSliceHashesRef.current[sliceId]) {
-              changedRemotely = true;
-              cloudSliceHashesRef.current[sliceId] = incomingHash;
+            const incomingPayload = slicePayloads[sliceId];
+            const incomingDevice = sliceDevices[sliceId];
+            if (!incomingHash || !incomingPayload) continue;
+            if (incomingDevice === localDeviceIdRef.current) {
+              // Own echo from this exact tab — keep hash aligned without re-applying
+              if (!cloudInFlightSlicesRef.current.has(sliceId)) {
+                cloudSliceHashesRef.current[sliceId] = incomingHash;
+              }
+              continue;
             }
+            if (incomingHash === cloudSliceHashesRef.current[sliceId]) continue;
+
+            // Skip overwriting a slice that currently has an unsaved local edit waiting to upload
+            if (cloudInFlightSlicesRef.current.has(sliceId)) continue;
+            if (localSlices && cloudSliceHashesRef.current[sliceId]) {
+              const localHash = hashSlicePayload(localSlices[sliceId]);
+              if (localHash !== cloudSliceHashesRef.current[sliceId] && cloudSyncTimeoutRef.current) {
+                continue;
+              }
+            }
+
+            changedRemotely = true;
+            cloudSliceHashesRef.current[sliceId] = incomingHash;
+            Object.assign(remotePatch, incomingPayload);
           }
-          if (changedRemotely && Object.keys(mergedPayload).length > 0) {
-            skipNextCloudSyncRef.current = true;
-            applyLoadedPayload(mergedPayload);
+
+          if (changedRemotely && Object.keys(remotePatch).length > 0) {
+            applyLoadedPayload(remotePatch);
           }
         }
 
@@ -1118,12 +1172,31 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       },
     });
 
+    const handleOnline = () => {
+      setSyncState((prev) => ({
+        ...prev,
+        status: "syncing",
+        errorMessage: null,
+      }));
+      void flushCloudSync(false);
+    };
+    const handleOffline = () => {
+      setSyncState((prev) => ({
+        ...prev,
+        status: "offline",
+      }));
+    };
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+
     return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
       unsubscribe();
     };
   }, [authReady, cloudUid, activeWorkspaceId, isDataLoaded, isWorkspaceOwner, applyLoadedPayload, flushCloudSync]);
 
-  // Debounced cloud push whenever local data changes (1.2s debounce protects Firestore quota)
+  // Real-time push on every entry edit (250ms coalescing batches multi-array saves into one crisp write)
   useEffect(() => {
     if (
       !isDataLoaded ||
@@ -1135,11 +1208,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    if (skipNextCloudSyncRef.current) {
-      skipNextCloudSyncRef.current = false;
-      return;
-    }
-
     if (cloudSyncTimeoutRef.current) {
       clearTimeout(cloudSyncTimeoutRef.current);
     }
@@ -1147,7 +1215,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     cloudSyncTimeoutRef.current = setTimeout(() => {
       cloudSyncTimeoutRef.current = null;
       void flushCloudSync(false);
-    }, 1200);
+    }, 250);
 
     return () => {
       if (cloudSyncTimeoutRef.current) {
@@ -1189,7 +1257,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     auditLogs,
   ]);
 
-  // Flush latest changes before window unloads, hides, or enters background
+  // Flush latest local and cloud changes before window unloads, hides, or enters background
   useEffect(() => {
     const flushLatest = () => {
       if (saveTimeoutRef.current) {
@@ -1206,6 +1274,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           }
         }
       }
+      if (cloudSyncTimeoutRef.current) {
+        clearTimeout(cloudSyncTimeoutRef.current);
+        cloudSyncTimeoutRef.current = null;
+        void flushCloudSync(false);
+      }
     };
     const handleVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
@@ -1220,7 +1293,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("pagehide", flushLatest);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, []);
+  }, [flushCloudSync]);
 
   const persistItem = useCallback((collectionName: string, _id: string, data: object) => {
     if (desktopBridge.isDesktop()) {

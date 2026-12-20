@@ -45,6 +45,15 @@ function isStandalonePwa(): boolean {
   );
 }
 
+function isMobileDevice(): boolean {
+  if (typeof window === "undefined") return false;
+  const ua = window.navigator.userAgent || "";
+  return (
+    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
+
 function isIOSSafariStandalone(): boolean {
   if (typeof window === "undefined") return false;
   const ua = window.navigator.userAgent || "";
@@ -54,6 +63,107 @@ function isIOSSafariStandalone(): boolean {
 
 function canRedirectSignIn(): boolean {
   return !isEmbeddedIframe() && !isDesktopWebView2Host();
+}
+
+function isFirebaseAuthUrl(url: string | URL | undefined): boolean {
+  if (!url) return false;
+  const value = String(url);
+  return value.includes("/__/auth/") || value.includes("accounts.google.com");
+}
+
+function writeTabLoadingScreen(tab: Window): void {
+  try {
+    tab.document.title = "Google Sign-In";
+    tab.document.body.style.margin = "0";
+    tab.document.body.style.minHeight = "100vh";
+    tab.document.body.style.display = "flex";
+    tab.document.body.style.alignItems = "center";
+    tab.document.body.style.justifyContent = "center";
+    tab.document.body.style.fontFamily = "system-ui, -apple-system, sans-serif";
+    tab.document.body.style.background = "#1e293b";
+    tab.document.body.style.color = "#ffffff";
+    tab.document.body.textContent = "Opening Google Sign-In...";
+  } catch {
+    // Ignore cross-origin or restricted tab write errors
+  }
+}
+
+/**
+ * Forces Firebase signInWithPopup to run inside a full desktop browser tab
+ * instead of a sized popup window, while keeping window.opener intact so
+ * OAuth completes cleanly without cross-origin redirect storage issues.
+ * Opening the tab synchronously inside the click handler also prevents
+ * browsers from blocking the window after Firebase's async URL setup.
+ */
+async function signInWithGoogleInNewTab(): Promise<ReturnType<typeof signInWithPopup>> {
+  const preOpenedTab = window.open("", "_blank");
+  if (!preOpenedTab) {
+    const blockedErr = new Error("New tab blocked") as Error & { code?: string };
+    blockedErr.code = "auth/popup-blocked";
+    throw blockedErr;
+  }
+
+  writeTabLoadingScreen(preOpenedTab);
+
+  const originalOpen = window.open;
+  let restored = false;
+  let redirectedTab = false;
+
+  const restoreOpen = () => {
+    if (!restored) {
+      restored = true;
+      window.open = originalOpen;
+    }
+  };
+
+  const safetyTimer = window.setTimeout(restoreOpen, 5000);
+
+  window.open = function patchedOpen(
+    url?: string | URL,
+    target?: string,
+    features?: string
+  ): Window | null {
+    if (isFirebaseAuthUrl(url)) {
+      restoreOpen();
+      window.clearTimeout(safetyTimer);
+      redirectedTab = true;
+      if (preOpenedTab.closed) {
+        return null;
+      }
+      if (target && target !== "_blank" && target !== "_self") {
+        try {
+          preOpenedTab.name = target;
+        } catch {
+          // ignore window.name assignment restrictions
+        }
+      }
+      try {
+        preOpenedTab.location.replace(String(url));
+        preOpenedTab.focus();
+      } catch {
+        // Fallback: open directly as a new tab without size features
+        return originalOpen.call(window, url, "_blank");
+      }
+      return preOpenedTab;
+    }
+    return originalOpen.call(window, url, target, features);
+  };
+
+  try {
+    return await signInWithPopup(auth, googleProvider);
+  } catch (err) {
+    if (!redirectedTab && !preOpenedTab.closed) {
+      try {
+        preOpenedTab.close();
+      } catch {
+        // ignore close failures
+      }
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(safetyTimer);
+    restoreOpen();
+  }
 }
 
 interface AuthContextValue {
@@ -117,7 +227,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAuthReady(true);
     });
 
-    // Complete redirect-based sign-in (used on installed PWAs and Vercel web when pop-ups are blocked)
+    // Complete redirect-based sign-in when explicitly used or on iOS standalone PWAs
     void getRedirectResult(auth)
       .then(async (cred) => {
         let wasPending = false;
@@ -132,8 +242,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setAuthModalOpen(false);
           notify.success(`Cloud sync active for ${cred.user.displayName || cred.user.email}.`);
         } else if (wasPending && !auth.currentUser) {
+          const host = typeof window !== "undefined" ? window.location.hostname : "this domain";
           notify.info(
-            "Google sign-in did not complete after returning. Try again in your browser with pop-ups allowed or check Firebase Authorized domains."
+            `Google sign-in did not complete after returning. Use Continue with Google (new tab) or verify "${host}" is in Firebase Authorized domains.`
           );
         }
       })
@@ -179,7 +290,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
       console.error("Redirect sign-in error:", redirectErr);
-      notify.error("Could not start Google redirect sign-in. Open this app in your browser and allow pop-ups or check Authorized domains.");
+      notify.error("Could not start Google redirect sign-in. Allow pop-ups or check Firebase Authorized domains.");
       return false;
     } finally {
       setSigningIn(false);
@@ -193,8 +304,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     setSigningIn(true);
+    const useNewTabDesktopFlow = !isDesktopWebView2Host() && !isMobileDevice();
     try {
-      const cred = await signInWithPopup(auth, googleProvider);
+      const cred = useNewTabDesktopFlow
+        ? await signInWithGoogleInNewTab()
+        : await signInWithPopup(auth, googleProvider);
       if (cred.user) {
         await resolveWorkspace(cred.user);
         setAuthModalOpen(false);
@@ -209,9 +323,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       if (
         (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") &&
+        isMobileDevice() &&
         canRedirectSignIn()
       ) {
-        // Automatically switch to same-tab redirect on Vercel web & installed PWAs when pop-ups are blocked
+        // Only auto-fallback to redirect on mobile devices; desktop web stays tab-based
         return signInWithGoogleRedirect();
       }
       if (code === "auth/unauthorized-domain") {
@@ -220,7 +335,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
       if (code === "auth/popup-blocked") {
-        notify.error("Pop-up blocked by browser or app host. Allow pop-ups for this site and try again.");
+        const host = typeof window !== "undefined" ? window.location.hostname : "this site";
+        notify.error(`Browser blocked the new sign-in tab. Allow pop-ups for "${host}" and try again.`);
         return false;
       }
       if (code === "auth/network-request-failed") {

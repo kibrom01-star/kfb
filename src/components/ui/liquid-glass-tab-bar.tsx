@@ -24,7 +24,7 @@ export interface LiquidGlassTabBarProps {
   variant?: "dock" | "stage";
   /** Optional background image prop kept for backward compatibility. */
   backgroundImage?: string;
-  /** Optional pill opacity override (clamped to 0.15 - 0.25 for iOS 26 Liquid Glass). */
+  /** Optional dock surface opacity (default 0.02 for 2% frosted glass). */
   pillOpacity?: number;
   className?: string;
 }
@@ -138,32 +138,21 @@ export function useLiquidGlassDark(theme: LiquidGlassTheme = "system"): boolean 
   return isDark;
 }
 
-export function getLiquidGlassSurfaceStyle(isDark: boolean, opacity = 0.84): CSSProperties {
-  const baseFill = isDark
-    ? Math.max(0.72, Math.min(0.90, opacity < 0.4 ? 0.82 : opacity))
-    : Math.max(0.80, Math.min(0.92, opacity < 0.4 ? 0.86 : opacity));
+export function getLiquidGlassSurfaceStyle(isDark: boolean, opacity = 0.02): CSSProperties {
+  const baseFill = Math.max(0.02, Math.min(0.95, opacity));
   return {
     WebkitBackdropFilter: "blur(16px) saturate(180%)",
     backdropFilter: "blur(16px) saturate(180%)",
     backgroundColor: isDark
       ? `rgba(10, 14, 24, ${baseFill})`
       : `rgba(0, 0, 0, ${baseFill})`,
-    border: isDark
-      ? "1px solid rgba(255, 255, 255, 0.20)"
-      : "1px solid rgba(255, 255, 255, 0.18)",
-    boxShadow: isDark
-      ? [
-          "inset 0 1px 0 0 rgba(255, 255, 255, 0.28)",
-          "inset 0 -1px 0 0 rgba(255, 255, 255, 0.08)",
-          "0 14px 34px -8px rgba(0, 0, 0, 0.58)",
-          "0 4px 12px -2px rgba(0, 0, 0, 0.36)",
-        ].join(", ")
-      : [
-          "inset 0 1px 0 0 rgba(255, 255, 255, 0.24)",
-          "inset 0 -1px 0 0 rgba(255, 255, 255, 0.08)",
-          "0 14px 34px -8px rgba(0, 0, 0, 0.52)",
-          "0 4px 12px -2px rgba(0, 0, 0, 0.30)",
-        ].join(", "),
+    border: "1px solid rgba(255, 255, 255, 0.14)",
+    boxShadow: [
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.18)",
+      "inset 0 -1px 0 0 rgba(255, 255, 255, 0.06)",
+      "0 8px 24px -8px rgba(0, 0, 0, 0.34)",
+      "0 2px 8px -2px rgba(0, 0, 0, 0.20)",
+    ].join(", "),
   };
 }
 
@@ -173,7 +162,7 @@ export function LiquidGlassTabBar({
   theme = "system",
   defaultIndex = 0,
   activeIndex: controlledIndex,
-  pillOpacity = 0.2,
+  pillOpacity = 0.02,
   onChange,
   onTabPress,
   className = "",
@@ -284,18 +273,18 @@ export function LiquidGlassTabBar({
     WebkitBackdropFilter: "blur(16px) saturate(180%)",
     backdropFilter: "blur(16px) saturate(180%)",
     background: isDark
-      ? "linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.14) 100%)"
-      : "linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.15) 100%)",
+      ? "linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.10) 100%)"
+      : "linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.12) 100%)",
     boxShadow: isDark
       ? [
-          "inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.44)",
-          "inset 0 -1px 1px 0 rgba(255, 255, 255, 0.14)",
-          "0 6px 16px -4px rgba(0, 0, 0, 0.42)",
+          "inset 0 1px 0 0 rgba(255, 255, 255, 0.34)",
+          "inset 0 -1px 0 0 rgba(255, 255, 255, 0.10)",
+          "0 4px 12px -4px rgba(0, 0, 0, 0.30)",
         ].join(", ")
       : [
-          "inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.40)",
-          "inset 0 -1px 1px 0 rgba(255, 255, 255, 0.12)",
-          "0 6px 16px -4px rgba(0, 0, 0, 0.45)",
+          "inset 0 1px 0 0 rgba(255, 255, 255, 0.32)",
+          "inset 0 -1px 0 0 rgba(255, 255, 255, 0.10)",
+          "0 4px 12px -4px rgba(0, 0, 0, 0.30)",
         ].join(", "),
   };
 

@@ -38,7 +38,7 @@ import { PWAInstallButton, OfflineIndicator } from "../common/PWAInstallButton";
 import { KeyboardShortcutsModal } from "../common/KeyboardShortcutsModal";
 import { FloatingCalculator } from "../common/FloatingCalculator";
 import { TopBarSearch } from "./TopBarSearch";
-import { LiquidGlassTabBar, LiquidGlassArrowToggle } from "@/components/ui/liquid-glass-tab-bar";
+import { LiquidGlassTabBar } from "@/components/ui/liquid-glass-tab-bar";
 import { useData } from "../../context/DataContext";
 import { useAuth } from "../../context/AuthContext";
 import { RoleAvatar, RoleIcon, RoleSwitcherModal, useRole } from "../../context/RoleContext";
@@ -298,8 +298,6 @@ export function Layout({ children }: LayoutProps) {
   useEffect(() => {
     document.title = companyDisplayName || currentScreenTitle;
   }, [companyDisplayName, currentScreenTitle]);
-
-  const [mobileNavVisible, setMobileNavVisible] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
@@ -1025,7 +1023,7 @@ export function Layout({ children }: LayoutProps) {
             className="fixed inset-0 bg-slate-900/35 backdrop-blur-sm"
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="fixed inset-y-0 left-0 glass-sidebar w-72 max-w-[85vw] h-[100dvh] z-10 flex flex-col shadow-2xl">
+          <div className="fixed inset-y-0 left-0 glass-sidebar w-72 max-w-[85vw] h-[100dvh] z-10 flex flex-col shadow-2xl pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))]">
             <div className="h-14 flex items-center justify-between px-4 border-b border-white/10 shrink-0">
               <Brand className="text-white [&_*]:!text-white" />
               <button
@@ -1037,10 +1035,10 @@ export function Layout({ children }: LayoutProps) {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 overflow-y-auto pb-4">
               {renderNavContent(() => setDrawerOpen(false), false)}
             </div>
-            <div className="p-3 border-t border-white/10 shrink-0 pb-safe empty:hidden">
+            <div className="p-3 border-t border-white/10 shrink-0 empty:hidden">
               <PWAInstallButton variant="drawer" />
             </div>
           </div>
@@ -1365,7 +1363,7 @@ export function Layout({ children }: LayoutProps) {
         </div>
       </main>
 
-      {/* Floating iOS 26 Liquid-Glass Mobile Bottom Tab Bar & Glass Arrow Toggle (Slides Up/Down) */}
+      {/* Locked 2%-Frost Mobile Bottom Navigation Bar */}
       {(() => {
         const activeMobileTab = drawerOpen
           ? 4
@@ -1380,32 +1378,14 @@ export function Layout({ children }: LayoutProps) {
                   : 4;
 
         return (
-          <div className="md:hidden fixed bottom-2.5 inset-x-3 z-40 pb-safe pointer-events-none flex flex-col items-end gap-2 print:hidden">
-            {/* Liquid-Glass Arrow Button: moves up/down with the bar and toggles open/hide */}
-            <LiquidGlassArrowToggle
-              open={mobileNavVisible}
-              onClick={() => setMobileNavVisible((v) => !v)}
-              theme={mobileTheme === "obsidian" ? "dark" : "light"}
-              opacity={0.2}
-              className={cn(
-                "pointer-events-auto z-50",
-                mobileNavVisible ? "translate-y-0" : "translate-y-[70px]"
-              )}
-            />
-
-            <nav
-              aria-label="Mobile quick dock"
-              aria-hidden={!mobileNavVisible}
-              className={cn(
-                "w-full transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                mobileNavVisible
-                  ? "translate-y-0 opacity-100 pointer-events-auto"
-                  : "translate-y-[calc(100%+1.5rem)] opacity-0 pointer-events-none"
-              )}
-            >
+          <div
+            data-mobile-nav-dock
+            className="md:hidden fixed bottom-2.5 inset-x-3 z-[10000] pb-safe pointer-events-auto print:hidden"
+          >
+            <nav aria-label="Mobile quick dock" className="w-full">
               <LiquidGlassTabBar
                 variant="dock"
-                pillOpacity={0.2}
+                pillOpacity={0.02}
                 theme={mobileTheme === "obsidian" ? "dark" : "light"}
                 labels={["Home", "Sales", "Production", "Pumice", "Menu"]}
                 icons={[

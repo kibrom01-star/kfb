@@ -69,16 +69,27 @@ export interface WorkspaceInviteRecord {
   invitedBy: string;
 }
 
+let runtimeTabDeviceId: string | null = null;
+
+/** Generates a unique device+tab ID so even two open tabs on the same browser sync in real time. */
 export function getOrCreateDeviceId(): string {
+  if (runtimeTabDeviceId) return runtimeTabDeviceId;
   if (typeof window === "undefined") return "server";
+  const tabSuffix = Math.random().toString(36).slice(2, 8);
   try {
     const existing = localStorage.getItem(DEVICE_ID_STORAGE_KEY);
-    if (existing && /^[a-zA-Z0-9_-]{1,64}$/.test(existing)) return existing;
-    const generated = `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-    localStorage.setItem(DEVICE_ID_STORAGE_KEY, generated);
-    return generated;
+    const base =
+      existing && /^[a-zA-Z0-9_-]{1,40}$/.test(existing)
+        ? existing
+        : `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    if (!existing || existing !== base) {
+      localStorage.setItem(DEVICE_ID_STORAGE_KEY, base);
+    }
+    runtimeTabDeviceId = `${base}_${tabSuffix}`.slice(0, 64);
+    return runtimeTabDeviceId;
   } catch {
-    return `dev_${Date.now().toString(36)}`;
+    runtimeTabDeviceId = `dev_${Date.now().toString(36)}_${tabSuffix}`.slice(0, 64);
+    return runtimeTabDeviceId;
   }
 }
 
@@ -414,20 +425,46 @@ export async function writeWorkspaceSlice(params: {
     });
     return { newRevision: nextRevision };
   } catch (err) {
-    // Fallback if doc didn't actually exist yet (e.g., race on initial upload) or permission/offline error
     const message = err instanceof Error ? err.message : String(err);
-    if (!isFirstCreate && message.includes("No document to update")) {
-      await setDoc(ref, {
-        sliceId: params.sliceId,
-        payload: params.payload,
-        revision: 1,
-        updatedBy: user.uid,
-        updatedByEmail: user.email.toLowerCase(),
-        deviceId: params.deviceId,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      return { newRevision: 1 };
+    // Recover seamlessly if doc doesn't exist yet or another device bumped revision concurrently
+    const shouldRecover =
+      message.includes("No document to update") ||
+      message.includes("permission-denied") ||
+      message.includes("Missing or insufficient permissions") ||
+      message.includes("PERMISSION_DENIED") ||
+      message.includes("already exists") ||
+      message.includes("ALREADY_EXISTS");
+
+    if (shouldRecover && (typeof navigator === "undefined" || navigator.onLine)) {
+      try {
+        const latestSnap = await getDoc(ref);
+        if (!latestSnap.exists()) {
+          await setDoc(ref, {
+            sliceId: params.sliceId,
+            payload: params.payload,
+            revision: 1,
+            updatedBy: user.uid,
+            updatedByEmail: user.email.toLowerCase(),
+            deviceId: params.deviceId,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          return { newRevision: 1 };
+        }
+        const serverRev = Number((latestSnap.data() as { revision?: unknown })?.revision) || 1;
+        const bumpedRevision = Math.max(serverRev + 1, nextRevision);
+        await updateDoc(ref, {
+          payload: params.payload,
+          revision: bumpedRevision,
+          updatedBy: user.uid,
+          updatedByEmail: user.email.toLowerCase(),
+          deviceId: params.deviceId,
+          updatedAt: serverTimestamp(),
+        });
+        return { newRevision: bumpedRevision };
+      } catch (retryErr) {
+        handleFirestoreError(retryErr, OperationType.UPDATE, path);
+      }
     }
     handleFirestoreError(err, isFirstCreate ? OperationType.CREATE : OperationType.UPDATE, path);
   }
@@ -437,6 +474,8 @@ export function subscribeWorkspaceSlices(params: {
   workspaceId: string;
   onSnapshotData: (info: {
     mergedPayload: Record<string, unknown>;
+    slicePayloads: Partial<Record<SliceId, Record<string, unknown>>>;
+    sliceDevices: Partial<Record<SliceId, string>>;
     revisions: Partial<Record<SliceId, number>>;
     sliceHashes: Partial<Record<SliceId, string>>;
     hasAnyDocs: boolean;
@@ -453,6 +492,8 @@ export function subscribeWorkspaceSlices(params: {
     { includeMetadataChanges: true },
     (snapshot) => {
       const mergedPayload: Record<string, unknown> = {};
+      const slicePayloads: Partial<Record<SliceId, Record<string, unknown>>> = {};
+      const sliceDevices: Partial<Record<SliceId, string>> = {};
       const revisions: Partial<Record<SliceId, number>> = {};
       const sliceHashes: Partial<Record<SliceId, string>> = {};
       let allFromLocalDevice = true;
@@ -470,6 +511,8 @@ export function subscribeWorkspaceSlices(params: {
         }
         revisions[sliceId] = typeof data.revision === "number" ? data.revision : 1;
         sliceHashes[sliceId] = hashSlicePayload(data.payload);
+        slicePayloads[sliceId] = data.payload;
+        sliceDevices[sliceId] = typeof data.deviceId === "string" ? data.deviceId : "";
         if (data.deviceId !== params.localDeviceId) {
           allFromLocalDevice = false;
         }
@@ -478,6 +521,8 @@ export function subscribeWorkspaceSlices(params: {
 
       params.onSnapshotData({
         mergedPayload,
+        slicePayloads,
+        sliceDevices,
         revisions,
         sliceHashes,
         hasAnyDocs: snapshot.docs.length > 0,

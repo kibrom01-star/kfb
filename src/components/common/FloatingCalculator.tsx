@@ -787,7 +787,7 @@ export function FloatingCalculator() {
         title={`Drag to move · Open Calculator (${toggleShortcutHint})`}
         aria-label="Open Floating Calculator"
         className={`calc-glass-fab fixed z-[70] print:hidden no-print inline-flex items-center justify-center w-[46px] h-[46px] rounded-2xl cursor-grab active:cursor-grabbing hover:scale-105 active:scale-95 touch-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${
-          minPosition ? "" : "right-4 bottom-[96px] sm:bottom-4"
+          minPosition ? "" : "right-4 bottom-[96px] md:bottom-4"
         }`}
       >
         <Calculator className="w-[19px] h-[19px]" strokeWidth={2.1} aria-hidden="true" />
