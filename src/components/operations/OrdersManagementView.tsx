@@ -1951,7 +1951,16 @@ export function OrdersManagementView() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateOrderSubmit} className="space-y-3.5 text-xs">
+            <form
+              onSubmit={handleCreateOrderSubmit}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                  e.preventDefault();
+                  e.currentTarget.requestSubmit();
+                }
+              }}
+              className="space-y-3.5 text-xs"
+            >
               {editingOrderId && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-border/60 items-end">
                   <div>
@@ -2540,7 +2549,16 @@ export function OrdersManagementView() {
                   ];
 
               return (
-                <form onSubmit={handleSaveDispatch} className="space-y-4 text-xs">
+                <form
+                  onSubmit={handleSaveDispatch}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                      e.preventDefault();
+                      e.currentTarget.requestSubmit();
+                    }
+                  }}
+                  className="space-y-4 text-xs"
+                >
                   {/* Order Contract Progress by Block Type */}
                   <div className="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-900/60 space-y-2">
                     <div className="flex items-center justify-between">
@@ -2739,6 +2757,22 @@ export function OrdersManagementView() {
                                   }
                                   className="app-input font-mono font-bold"
                                 />
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                  {[100, 250, 500].map((preset) => (
+                                    <button
+                                      key={preset}
+                                      type="button"
+                                      onClick={() =>
+                                        handleUpdateDispatchLine(idx, {
+                                          quantity: maxForType > 0 ? Math.min(preset, maxForType) : preset,
+                                        })
+                                      }
+                                      className="px-1.5 py-0.5 rounded border border-border text-[9px] font-mono font-bold text-muted-foreground hover:text-foreground hover:bg-slate-100 cursor-pointer"
+                                    >
+                                      {preset}
+                                    </button>
+                                  ))}
+                                </div>
                               </div>
                             </div>
 

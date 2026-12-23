@@ -661,7 +661,19 @@ export function SaleFormModal({
           </button>
         </div>
 
-        <form onSubmit={handleCreateSaleSubmit} className="p-4 overflow-y-auto space-y-3.5 text-xs">
+        <form
+          onSubmit={handleCreateSaleSubmit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              handleCreateSaleSubmit(undefined, true);
+            } else if (e.key === "Enter" && e.altKey) {
+              e.preventDefault();
+              handleCreateSaleSubmit(undefined, false);
+            }
+          }}
+          className="p-4 overflow-y-auto space-y-3.5 text-xs"
+        >
           {formError && (
             <div className="p-2.5 rounded-lg bg-slate-100 border border-slate-300 text-slate-900 font-bold">
               {formError}
@@ -930,6 +942,18 @@ export function SaleFormModal({
                             }
                             className="app-input font-mono font-bold"
                           />
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {[100, 250, 500, 1000].map((preset) => (
+                              <button
+                                key={preset}
+                                type="button"
+                                onClick={() => handleUpdateSaleItem(idx, { quantity: preset })}
+                                className="px-1.5 py-0.5 rounded border border-border text-[9px] font-mono font-bold text-muted-foreground hover:text-foreground hover:bg-slate-100 cursor-pointer"
+                              >
+                                {preset}
+                              </button>
+                            ))}
+                          </div>
                         </div>
 
                         <div className="sm:col-span-3">
@@ -1226,20 +1250,25 @@ export function SaleFormModal({
             </div>
           </div>
 
-          <div className="pt-2 flex flex-wrap items-center justify-end gap-2 border-t border-border">
-            <Button variant="outline" type="button" onClick={handleClose}>
-              Cancel
-            </Button>
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => handleCreateSaleSubmit(undefined, false)}
-            >
-              Save Only
-            </Button>
-            <Button type="submit" className="bg-slate-900 text-white font-bold">
-              Save &amp; Print
-            </Button>
+          <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border">
+            <span className="hidden sm:inline text-[10px] font-mono text-muted-foreground">
+              Ctrl+Enter: Save &amp; Print · Alt+Enter: Save Only
+            </span>
+            <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">
+              <Button variant="outline" type="button" onClick={handleClose}>
+                Cancel
+              </Button>
+              <Button
+                variant="outline"
+                type="button"
+                onClick={() => handleCreateSaleSubmit(undefined, false)}
+              >
+                Save Only
+              </Button>
+              <Button type="submit" className="glass-btn-primary bg-slate-900 text-white font-bold">
+                Save &amp; Print
+              </Button>
+            </div>
           </div>
         </form>
       </div>

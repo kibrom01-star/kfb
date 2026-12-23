@@ -12,6 +12,7 @@ import {
 } from "../../lib/format";
 import { amountInEnglishWords } from "../../lib/amountInWords";
 import { normalizeLegacyHcbDescription, getCompanyPrintDetails } from "../../lib/constants";
+import { PdfWatermark } from "../common/PdfWatermark";
 
 export interface DeliveryInvoiceLineItem {
   hcbTypeCode?: string;
@@ -230,29 +231,11 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
         <div
           key={`${sheetInvoiceNo || "blank"}-${copyLabel}-${index}`}
           id={index === 0 ? "printable-document-sheet" : undefined}
-          className={`printable-document-copy p-5 sm:p-6 bg-white text-slate-950 relative overflow-hidden shadow-none ${
+          className={`printable-document-copy isolate p-5 sm:p-6 bg-white text-slate-950 relative overflow-hidden shadow-none ${
             !isLastCopy ? "printable-copy-break" : ""
           }`}
         >
-          {watermarkText && (
-            <div
-              aria-hidden="true"
-              className="invoice-diagonal-watermark absolute inset-0 flex items-center justify-center pointer-events-none z-0 overflow-hidden select-none"
-            >
-              <span
-                className="invoice-diagonal-watermark-text block font-black uppercase text-center whitespace-nowrap"
-                style={{
-                  transform: "rotate(-34deg)",
-                  fontSize: "clamp(6rem, 17vw, 10.5rem)",
-                  lineHeight: 1,
-                  letterSpacing: "0.2em",
-                  color: "#bfc8d4",
-                }}
-              >
-                {watermarkText}
-              </span>
-            </div>
-          )}
+          <PdfWatermark text={watermarkText} />
           <div className="relative z-10 space-y-3.5">
             {/* Header */}
             <div className="border-b-2 border-slate-900 pb-3 space-y-2.5">
@@ -479,29 +462,11 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
       <div
         key={`${copyLabel}-${index}`}
         id={index === 0 ? "printable-document-sheet" : undefined}
-        className={`printable-document-copy p-5 sm:p-6 bg-white text-slate-950 relative overflow-hidden shadow-none ${
+        className={`printable-document-copy isolate p-5 sm:p-6 bg-white text-slate-950 relative overflow-hidden shadow-none ${
           !isLastCopy ? "printable-copy-break" : ""
         }`}
       >
-        {watermarkText && (
-          <div
-            aria-hidden="true"
-            className="invoice-diagonal-watermark absolute inset-0 flex items-center justify-center pointer-events-none z-0 overflow-hidden select-none"
-          >
-            <span
-              className="invoice-diagonal-watermark-text block font-black uppercase text-center whitespace-nowrap"
-              style={{
-                transform: "rotate(-34deg)",
-                fontSize: "clamp(6rem, 17vw, 10.5rem)",
-                lineHeight: 1,
-                letterSpacing: "0.2em",
-                color: "#bfc8d4",
-              }}
-            >
-              {watermarkText}
-            </span>
-          </div>
-        )}
+        <PdfWatermark text={watermarkText} />
         <div className="relative z-10 space-y-4">
           {/* Header: Centered Company Name, Phone & Address, TIN (Larger Print Typography, No Background Graphics) */}
           <div className="border-b-2 border-slate-900 pb-3 space-y-2.5">
@@ -580,8 +545,8 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
 
           {/* Itemized Delivery Table (No Background Shading) */}
           <div className="space-y-2">
-            <table className="w-full text-xs text-left border border-slate-900 bg-white">
-              <thead className="print-table-head bg-slate-100 text-slate-950 font-bold border-b-2 border-slate-900 uppercase text-[11px] tracking-wide">
+            <table className="w-full text-xs text-left border border-slate-900 bg-transparent">
+              <thead className="bg-transparent text-slate-950 font-bold border-b-2 border-slate-900 uppercase text-[11px] tracking-wide">
                 <tr>
                   <th className="py-2.5 px-3 border-r border-slate-300">Item #</th>
                   <th className="py-2.5 px-3 border-r border-slate-300">Product Description</th>

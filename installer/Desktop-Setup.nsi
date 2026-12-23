@@ -8,7 +8,7 @@
 !include "x64.nsh"
 
 !define PRODUCT_NAME "Block Manufacturing"
-!define PRODUCT_VERSION "4.17"
+!define PRODUCT_VERSION "4.21"
 !define PRODUCT_PUBLISHER "Block Manufacturing"
 !define PRODUCT_EXE "KFB.exe"
 !define PUBLISH_DIR "..\App.Desktop\bin\Release\net10.0-windows\win-x64\publish"
@@ -32,12 +32,12 @@ RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 Unicode true
 
-VIProductVersion "4.1.7.0"
+VIProductVersion "4.2.1.0"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductName" "${PRODUCT_NAME}"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "FileDescription" "${PRODUCT_NAME} Windows Installer"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "CompanyName" "${PRODUCT_PUBLISHER}"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductVersion" "${PRODUCT_VERSION}"
-VIAddVersionKey /LANG=${LANG_ENGLISH} "FileVersion" "4.1.7.0"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "FileVersion" "4.2.1.0"
 
 !define MUI_ICON "app.ico"
 !define MUI_UNICON "app.ico"

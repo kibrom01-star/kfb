@@ -91,6 +91,13 @@ export const DEFAULT_SHORTCUT_DEFINITIONS: ShortcutDefinition[] = [
     description: "Opens or minimizes the draggable floating calculator from anywhere.",
     defaultCombo: combo("KeyK", "K"),
   },
+  {
+    id: "action.switch_person",
+    category: "action",
+    label: "Switch Person / Role",
+    description: "Opens or closes the switcher to change between Manager and Cashier.",
+    defaultCombo: combo("KeyQ", "Q"),
+  },
 
   // Quick Navigation — Operations
   {

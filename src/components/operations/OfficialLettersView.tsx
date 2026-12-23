@@ -93,7 +93,7 @@ export function OfficialLettersView() {
     woreda: companyWoreda,
     houseNo: companyHouseNo,
   } = getCompanyPrintDetails(company);
-  const supplierDisplayName = (companyNameAm || companyName || "ፊሰሃ ሃሎው ኮንክሪት ፋብሪካ").trim();
+  const supplierDisplayName = (companyNameAm || companyName || "Hollow Concrete Block Factory").trim();
 
   // Agreement Page (Page 2) state - Dates & Ref are auto, supplier from settings (editable)
   const [agDate, setAgDate] = useState<string>(() => todayISO());

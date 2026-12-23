@@ -36,7 +36,14 @@ import {
 import { PWAInstallButton } from "../common/PWAInstallButton";
 import { usePWAInstall, useOnlineStatus } from "../../hooks/usePWAInstall";
 import { requestPWAUpdateCheck, APP_PWA_STATUS_EVENT, type PWAUpdateStatusDetail } from "../common/PWAUpdatePrompt";
-import { CloudSyncSettingsCard } from "./CloudSyncSettingsCard";
+import {
+  APP_THEME_CHANGE_EVENT,
+  DESKTOP_THEME_OPTIONS,
+  getStoredDesktopTheme,
+  saveDesktopTheme,
+  type DesktopTheme,
+} from "../../lib/theme";
+
 
 export function SettingsView() {
   const {
@@ -69,6 +76,17 @@ export function SettingsView() {
     window.addEventListener(APP_BACKUP_STATUS_CHANGED_EVENT, refresh);
     return () => window.removeEventListener(APP_BACKUP_STATUS_CHANGED_EVENT, refresh);
   }, [hasFactoryData]);
+
+  const [desktopTheme, setDesktopTheme] = useState<DesktopTheme>(() => getStoredDesktopTheme());
+  useEffect(() => {
+    const syncDesktopTheme = () => setDesktopTheme(getStoredDesktopTheme());
+    window.addEventListener(APP_THEME_CHANGE_EVENT, syncDesktopTheme);
+    window.addEventListener("storage", syncDesktopTheme);
+    return () => {
+      window.removeEventListener(APP_THEME_CHANGE_EVENT, syncDesktopTheme);
+      window.removeEventListener("storage", syncDesktopTheme);
+    };
+  }, []);
 
   const isDesktop = desktopBridge.isDesktop();
   const [desktopDbInfo, setDesktopDbInfo] = useState<{
@@ -1140,8 +1158,7 @@ export function SettingsView() {
       </div>
       )}
 
-      {/* Multi-Phone Real-Time Cloud Sync */}
-      <CloudSyncSettingsCard />
+
 
       {/* Android App & Offline PWA Status (Manager only) */}
       {isManager && !isDesktop && (
@@ -1383,6 +1400,52 @@ export function SettingsView() {
         </div>
       </div>
       )}
+
+      {/* Desktop Appearance — Pure Black (#000000) Default Theme */}
+      <div className="hidden md:block app-card p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-3">
+          <div>
+            <h3 className="text-base font-bold text-foreground">Desktop Appearance</h3>
+            <p className="text-xs text-muted-foreground">
+              Pure Black (#000000) with white text is the default desktop theme. You can switch to Slate Daylight anytime.
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3 max-w-xl">
+          {DESKTOP_THEME_OPTIONS.map((opt) => {
+            const active = desktopTheme === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  setDesktopTheme(opt.id);
+                  saveDesktopTheme(opt.id);
+                  notify.success(`Desktop theme set to ${opt.label}`);
+                }}
+                className={`flex items-center gap-3 p-3 rounded border text-left cursor-pointer transition-colors ${
+                  active
+                    ? "border-white bg-white/10"
+                    : "border-slate-500/50 hover:border-white/70"
+                }`}
+              >
+                <span
+                  className="w-8 h-8 rounded shrink-0 border border-white/30"
+                  style={{ background: opt.swatch }}
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <span>{opt.label}</span>
+                    {active && <span className="text-[10px] font-mono opacity-80">(Active)</span>}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground truncate">{opt.desc}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       {/* Security, Roles & Owner PIN Protection (Manager only) */}
       {isManager && (

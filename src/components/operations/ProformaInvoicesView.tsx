@@ -46,6 +46,51 @@ interface DraftRow {
   unit_price: number | "";
 }
 
+function formatProformaOfferItems(
+  items: ProformaItem[],
+  hcbTypes: { id: string; code: string }[]
+): string {
+  const hcbSizes: string[] = [];
+  const otherItems: string[] = [];
+  const seenSizes = new Set<string>();
+  const seenOthers = new Set<string>();
+
+  for (const item of items) {
+    const linkedType = item.hcb_type_id
+      ? hcbTypes.find((t) => t.id === item.hcb_type_id)
+      : undefined;
+    const raw = (linkedType?.code || item.description || "").trim();
+    const normalized = normalizeLegacyHcbDescription(linkedType?.code, item.description);
+    const sizeMatch =
+      normalized.match(/^(\d+)\s*[×xX]\s*\d+\s*[×xX]\s*\d+/) ||
+      normalized.match(/^HCB\s*(\d+)/i) ||
+      raw.match(/^HCB\s*(\d+)/i);
+
+    if (sizeMatch) {
+      const size = sizeMatch[1];
+      if (!seenSizes.has(size)) {
+        seenSizes.add(size);
+        hcbSizes.push(size);
+      }
+    } else if (raw) {
+      const key = raw.toLowerCase();
+      if (!seenOthers.has(key)) {
+        seenOthers.add(key);
+        otherItems.push(raw);
+      }
+    }
+  }
+
+  const parts: string[] = [];
+  if (hcbSizes.length > 0) {
+    parts.push(`HCB ${hcbSizes.join(", ")}`);
+  }
+  if (otherItems.length > 0) {
+    parts.push(...otherItems);
+  }
+  return parts.join(", ");
+}
+
 export function ProformaInvoicesView() {
   const navigate = useNavigate();
   const {
@@ -591,16 +636,13 @@ export function ProformaInvoicesView() {
                         <span className="block text-[10px] text-muted-foreground">{pro.customer_phone}</span>
                       )}
                     </td>
-                    <td className="px-3 py-3">
-                      <div className="space-y-0.5">
-                        {pro.items.map((item, i) => (
-                          <div key={item.id || i} className="text-[11px] font-medium text-foreground">
-                            <span className="font-bold">{item.description}</span> ·{" "}
-                            <span className="tabular-nums">{formatNumber(item.quantity)} {item.unit}</span>{" "}
-                            @ {formatCurrency(item.unit_price)}
-                          </div>
-                        ))}
-                      </div>
+                    <td
+                      className="px-3 py-3 text-[11px] font-bold text-foreground whitespace-nowrap"
+                      title={pro.items
+                        .map((item) => `${item.description} · ${formatNumber(item.quantity)} ${item.unit}`)
+                        .join("\n")}
+                    >
+                      {formatProformaOfferItems(pro.items, hcbTypes)}
                     </td>
                     <td className="px-3 py-3 text-right tabular-nums text-muted-foreground font-semibold whitespace-nowrap">
                       {formatCurrency(pro.subtotal_excl_vat)}

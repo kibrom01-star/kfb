@@ -10,6 +10,7 @@ import {
   copyReceiptText,
 } from "../../lib/format";
 import { normalizeLegacyHcbDescription, getCompanyPrintDetails } from "../../lib/constants";
+import { PdfWatermark } from "../common/PdfWatermark";
 
 interface ProformaInvoiceModalProps {
   data: ProformaInvoice;
@@ -268,8 +269,10 @@ export function ProformaInvoiceModal({ data, onClose }: ProformaInvoiceModalProp
         <div className="p-4 sm:p-6 overflow-y-auto flex-1 bg-slate-100/90 print:bg-white print:p-0 print:overflow-visible">
           <div
             id="printable-document-sheet"
-            className="printable-document p-6 sm:p-7 bg-white border border-slate-200 rounded-md text-slate-900 space-y-4 print:border-none print:rounded-none print:m-0 print:p-0 shadow-sm print:shadow-none"
+            className="printable-document relative isolate overflow-hidden p-6 sm:p-7 bg-white border border-slate-200 rounded-md text-slate-900 print:border-none print:rounded-none print:m-0 print:p-0 shadow-sm print:shadow-none"
           >
+            <PdfWatermark text="PROFORMA" />
+            <div className="relative z-10 space-y-4">
             {/* Header: Centered Company Name, Phone & Address, TIN */}
             <div className="border-b-2 border-slate-900 pb-3 space-y-2">
               <div className="text-center space-y-1">
@@ -419,8 +422,8 @@ export function ProformaInvoiceModal({ data, onClose }: ProformaInvoiceModalProp
 
             {/* Line Items Table: Description, Qty, Unit Price, VAT 15%, Total Inc. VAT + 1 empty row */}
             <div>
-              <table className="w-full text-left border border-slate-900">
-                <thead className="print-table-head bg-slate-100 text-slate-950 font-bold border-b-2 border-slate-900">
+              <table className="w-full text-left border border-slate-900 bg-transparent">
+                <thead className="bg-transparent text-slate-950 font-bold border-b-2 border-slate-900">
                   <tr>
                     <th className="py-2 px-2 border-r border-slate-300 align-top">
                       <span className="block uppercase" style={enStyle}>#</span>
@@ -561,8 +564,8 @@ export function ProformaInvoiceModal({ data, onClose }: ProformaInvoiceModalProp
 
             {/* Totals Breakdown Box (No Background Shading) */}
             <div className="flex justify-end">
-              <div className="w-full sm:w-96 border border-slate-900 overflow-hidden bg-white">
-                <div className="flex items-center justify-between gap-3 px-3 py-2 border-b border-slate-300 bg-white">
+              <div className="w-full sm:w-96 border border-slate-900 overflow-hidden bg-transparent">
+                <div className="flex items-center justify-between gap-3 px-3 py-2 border-b border-slate-300 bg-transparent">
                   <div>
                     <span className="block font-semibold text-slate-800" style={enStyle}>
                       Subtotal (Before VAT):
@@ -577,7 +580,7 @@ export function ProformaInvoiceModal({ data, onClose }: ProformaInvoiceModalProp
                     {formatCurrency(data.subtotal_excl_vat)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-3 px-3 py-2 border-b border-slate-900 bg-white">
+                <div className="flex items-center justify-between gap-3 px-3 py-2 border-b border-slate-900 bg-transparent">
                   <div>
                     <span className="block font-semibold text-slate-800" style={enStyle}>
                       VAT (15%):
@@ -592,7 +595,7 @@ export function ProformaInvoiceModal({ data, onClose }: ProformaInvoiceModalProp
                     {formatCurrency(data.total_vat_15)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-3 px-3 py-2.5 bg-white text-slate-950">
+                <div className="flex items-center justify-between gap-3 px-3 py-2.5 bg-transparent text-slate-950">
                   <div>
                     <span className="block font-black uppercase" style={enStyle}>
                       Total Amount (Inc. VAT):
@@ -615,7 +618,7 @@ export function ProformaInvoiceModal({ data, onClose }: ProformaInvoiceModalProp
 
             {/* Terms & Notes (No Background Shading) */}
             {(transportTextEn || data.payment_method || data.account_number || data.payment_terms || data.notes) && (
-              <div className="p-3 border border-slate-900 bg-white space-y-2">
+              <div className="p-3 border border-slate-900 bg-transparent space-y-2">
                 {transportTextEn && (
                   <div>
                     <div style={enStyle}>
@@ -711,6 +714,7 @@ export function ProformaInvoiceModal({ data, onClose }: ProformaInvoiceModalProp
                   </p>
                 )}
               </div>
+            </div>
             </div>
           </div>
         </div>

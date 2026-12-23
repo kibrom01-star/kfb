@@ -126,7 +126,7 @@ export function KeyboardShortcutsModal({
             </h3>
             <p className="text-[11px] text-muted-foreground">
               Click <strong>Edit</strong> on any row and press your new key combination (e.g.{" "}
-              <span className="font-mono font-bold">Alt+Q</span>,{" "}
+              <span className="font-mono font-bold">Alt+J</span>,{" "}
               <span className="font-mono font-bold">Ctrl+Shift+N</span>, or{" "}
               <span className="font-mono font-bold">F2</span>)
             </p>

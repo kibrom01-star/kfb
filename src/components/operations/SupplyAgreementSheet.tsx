@@ -130,7 +130,7 @@ export function SupplyAgreementSheet({
   const hClass = headingSizeClass[normalizedFontSize];
   const tClass = titleSizeClass[normalizedFontSize];
 
-  const defaultSupplierName = (companyNameAm || companyName || "ፊሰሃ ሃሎው ኮንክሪት ፋብሪካ").trim();
+  const defaultSupplierName = (companyNameAm || companyName || "Hollow Concrete Block Factory").trim();
   const resolvedSupplierName =
     supplierName !== undefined ? supplierName.trim() || defaultSupplierName : defaultSupplierName;
   const resolvedSupplierAddress =

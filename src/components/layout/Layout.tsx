@@ -40,7 +40,6 @@ import { FloatingCalculator } from "../common/FloatingCalculator";
 import { TopBarSearch } from "./TopBarSearch";
 import { LiquidGlassTabBar } from "@/components/ui/liquid-glass-tab-bar";
 import { useData } from "../../context/DataContext";
-import { useAuth } from "../../context/AuthContext";
 import { RoleAvatar, RoleIcon, RoleSwitcherModal, useRole } from "../../context/RoleContext";
 import { cn, formatDateWithDay, todayISO } from "../../lib/format";
 import { getCompanyPrintDetails } from "../../lib/constants";
@@ -185,7 +184,6 @@ export function Layout({ children }: LayoutProps) {
     backupData,
     syncState,
   } = useData();
-  const { user: cloudUser, openAuthModal, signOutCloud } = useAuth();
 
   const {
     role,
@@ -491,6 +489,22 @@ export function Layout({ children }: LayoutProps) {
         return;
       }
 
+      const switchPersonBinding = getShortcutById("action.switch_person");
+      if (switchPersonBinding && matchesShortcutCombo(e, switchPersonBinding.combo, editable)) {
+        e.preventDefault();
+        setShortcutsOpen(false);
+        setProfileOpen(false);
+        setAlertsOpen(false);
+        setDrawerOpen(false);
+        setMobileSearchOpen(false);
+        if (switcherOpen) {
+          closeSwitcher();
+        } else {
+          openSwitcher();
+        }
+        return;
+      }
+
       const printBinding = getShortcutById("action.print");
       if (printBinding && matchesShortcutCombo(e, printBinding.combo, editable)) {
         e.preventDefault();
@@ -543,6 +557,7 @@ export function Layout({ children }: LayoutProps) {
     alertsOpen,
     drawerOpen,
     switcherOpen,
+    openSwitcher,
     closeSwitcher,
     setAlertsOpen,
     setProfileOpen,
@@ -842,15 +857,25 @@ export function Layout({ children }: LayoutProps) {
             setProfileOpen(false);
             openSwitcher();
           }}
+          title={
+            getHintForAction("action.switch_person")
+              ? `Switch Person / Role (${getHintForAction("action.switch_person")})`
+              : "Switch Person / Role"
+          }
           className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl hover:bg-white/65 text-xs font-semibold text-slate-800 cursor-pointer transition-colors"
         >
-          <span className="inline-flex items-center gap-2.5">
-            <ArrowRightLeft className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-            <span>Switch Role</span>
+          <span className="inline-flex items-center gap-2.5 min-w-0">
+            <ArrowRightLeft className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+            <span className="truncate">Switch Role</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 truncate max-w-[140px]">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 shrink-0 max-w-[165px]">
             <RoleIcon role={role} className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">{activeStaffName || roleMeta.label}</span>
+            {getHintForAction("action.switch_person") && (
+              <kbd className="px-1.5 py-0.5 rounded bg-white/75 border border-slate-900/10 font-mono text-[10px] text-slate-500 shrink-0">
+                {getHintForAction("action.switch_person")}
+              </kbd>
+            )}
           </span>
         </button>
 
@@ -892,43 +917,20 @@ export function Layout({ children }: LayoutProps) {
           type="button"
           onClick={() => {
             setProfileOpen(false);
-            if (cloudUser) {
-              navigate("/settings");
-            } else {
-              openAuthModal();
-            }
+            navigate("/settings");
           }}
           className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl hover:bg-white/65 text-xs font-semibold text-slate-800 cursor-pointer transition-colors"
         >
           <span className="inline-flex items-center gap-2.5 min-w-0">
-            <Cloud className="w-3.5 h-3.5 text-sky-600 shrink-0" aria-hidden="true" />
-            <span className="truncate">{cloudUser ? "Cloud Sync Settings" : "Sign In for Cloud Sync"}</span>
+            <Settings className="w-3.5 h-3.5 text-slate-600 shrink-0" aria-hidden="true" />
+            <span className="truncate">Factory Settings</span>
           </span>
           <span className="text-[10px] font-semibold text-slate-500 shrink-0">
-            {!cloudUser
-              ? "Offline"
-              : syncState.status === "synced"
-              ? "Synced"
-              : syncState.status === "syncing"
-              ? "Syncing"
-              : syncState.status === "offline"
-              ? "Queued"
-              : "Check"}
+            {APP_VERSION_LABEL}
           </span>
         </button>
 
-        {cloudUser && (
-          <button
-            type="button"
-            onClick={() => {
-              setProfileOpen(false);
-              void signOutCloud();
-            }}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl hover:bg-rose-50 text-xs font-semibold text-rose-700 cursor-pointer transition-colors"
-          >
-            <span className="truncate">Sign Out ({cloudUser.email})</span>
-          </button>
-        )}
+        {/* Sign Out paused while Firebase & login page are paused */}
 
         <div className="px-1 pt-0.5">
           <PWAInstallButton />
