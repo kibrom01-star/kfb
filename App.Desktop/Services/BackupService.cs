@@ -90,7 +90,7 @@ public sealed class BackupService
                 {
                     var appVersion = typeof(BackupService).Assembly
                         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
-                        .InformationalVersion?.Split('+')[0] ?? "4.25";
+                        .InformationalVersion?.Split('+')[0] ?? "4.26";
 
                     var data = _db.GetAllData();
                     data["_backupMeta"] = new JsonObject

@@ -111,7 +111,7 @@ Output installer: **`installer\KFB-Setup.exe`**
 
 ### Installer Details
 - **Product Name:** `Block Manufacturing`
-- **Version:** `4.25`
+- **Version:** `4.26`
 - **Install Location:** `C:\Program Files\Block Manufacturing`
 - **Shortcuts:** Desktop + Start Menu (`Block Manufacturing` & `Uninstall Block Manufacturing`)
 - **Uninstall Safety:** Removes program binaries and shortcuts only; `%LOCALAPPDATA%\BlockManufacturing` (database + backups) is preserved.
