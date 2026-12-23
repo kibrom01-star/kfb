@@ -8,7 +8,7 @@ import {VitePWA} from 'vite-plugin-pwa';
 export default defineConfig(() => {
   const pkgPath = path.resolve(__dirname, 'package.json');
   const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
-  const appVersion = String(pkg.version || '4.21').replace(/^v/i, '');
+  const appVersion = String(pkg.version || '4.25').replace(/^v/i, '');
 
   return {
     base: '/',

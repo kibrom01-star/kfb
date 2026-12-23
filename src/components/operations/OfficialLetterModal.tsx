@@ -830,7 +830,7 @@ export function OfficialLetterModal({
               return (
                 <div
                   key={pageIdx}
-                  className={`printable-letter-page relative isolate overflow-hidden mx-auto w-full max-w-[740px] bg-white text-slate-950 border border-slate-300 p-8 sm:p-10 h-[268mm] print:p-6 flex flex-col justify-between shadow-none ${
+                  className={`printable-letter-page relative isolate overflow-hidden mx-auto w-full max-w-[740px] bg-white text-slate-950 border border-slate-300 p-8 sm:p-10 h-[268mm] flex flex-col justify-between shadow-none ${
                     !isLast ? "printable-copy-break" : ""
                   }`}
                 >

@@ -2833,15 +2833,137 @@ textarea:focus-visible {
 }
 
 /* =========================================================
-   PRINT STYLES — pure crisp white paper, zero glass effects
+   KFB LAUNCH SPLASH SCREEN (split K | F | B reveal)
+   Clip paths align cleanly to the pixel gap centers of /pwa-512x512.png
+   (32.71% between K–F, 66.31% between F–B) with screen blending on #121417.
    ========================================================= */
-@media print {
-  @page {
-    size: A4 portrait;
-    margin: 10mm 12mm;
-  }
+.kfb-splash-split {
+  background: #121417 !important;
+}
 
+.kfb-slice-k {
+  clip-path: inset(0 67.29% 0 0);
+  mix-blend-mode: screen;
+  animation: kfb-slice-left 878ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+.kfb-slice-f {
+  clip-path: inset(0 33.69% 0 32.71%);
+  mix-blend-mode: screen;
+  animation: kfb-slice-center 878ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+}
+
+.kfb-slice-b {
+  clip-path: inset(0 0 0 66.31%);
+  mix-blend-mode: screen;
+  animation: kfb-slice-right 878ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+}
+
+.kfb-slice-rule {
+  background: #373C44 !important;
+  transform-origin: center;
+  animation: kfb-rule-expand 620ms cubic-bezier(0.22, 1, 0.36, 1) 220ms both;
+}
+
+.kfb-loader-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #373C44;
+  animation: kfb-dot-step 1000ms ease-in-out infinite;
+}
+
+.kfb-loader-dot-2 {
+  animation-delay: 160ms;
+}
+
+.kfb-loader-dot-3 {
+  animation-delay: 320ms;
+}
+
+@keyframes kfb-slice-left {
+  0% {
+    opacity: 0;
+    transform: translate3d(-28px, 14px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes kfb-slice-center {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -24px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes kfb-slice-right {
+  0% {
+    opacity: 0;
+    transform: translate3d(28px, 14px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes kfb-rule-expand {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes kfb-dot-step {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+    background: #8b94a3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kfb-slice-k,
+  .kfb-slice-f,
+  .kfb-slice-b,
+  .kfb-slice-rule,
+  .kfb-loader-dot {
+    animation: none !important;
+  }
+}
+
+/* =========================================================
+   PRINT STYLES — pure crisp white paper, zero glass effects
+   Top-level @page ensures consistent A4 PDF margins in Chromium/WebView2.
+   ========================================================= */
+@page {
+  size: A4 portrait;
+  margin: 12mm 14mm;
+}
+
+@media print {
+  .kfb-splash-split {
+    display: none !important;
+  }
   * {
+    box-sizing: border-box !important;
     box-shadow: none !important;
     text-shadow: none !important;
     animation: none !important;
@@ -2920,8 +3042,9 @@ textarea:focus-visible {
   }
 
   .printable-document {
+    box-sizing: border-box !important;
     border: none !important;
-    padding: 0 !important;
+    padding: 6mm 7mm !important;
     margin: 0 auto !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -2938,9 +3061,22 @@ textarea:focus-visible {
     overflow: visible !important;
     height: auto !important;
     max-height: none !important;
+    padding: 3mm 4mm !important;
     page-break-after: auto !important;
     page-break-inside: auto !important;
     break-inside: auto !important;
+  }
+
+  .printable-document.printable-flow .printable-document.printable-flow {
+    padding: 0 !important;
+  }
+
+  .printable-document.printable-flow thead {
+    display: table-header-group !important;
+  }
+
+  .printable-document.printable-flow tfoot {
+    display: table-row-group !important;
   }
 
   .printable-document.printable-flow tr,
@@ -2952,9 +3088,10 @@ textarea:focus-visible {
   .printable-document-copy {
     position: relative !important;
     isolation: isolate !important;
+    box-sizing: border-box !important;
     overflow: hidden !important;
     border: none !important;
-    padding: 6px 8px !important;
+    padding: 6mm 7mm !important;
     margin: 0 auto !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -3012,13 +3149,15 @@ textarea:focus-visible {
   .printable-letter-page {
     position: relative !important;
     isolation: isolate !important;
+    box-sizing: border-box !important;
     overflow: hidden !important;
     border: none !important;
+    padding: 8mm 10mm !important;
     margin: 0 auto !important;
     width: 100% !important;
     max-width: 100% !important;
-    height: 270mm !important;
-    min-height: 270mm !important;
+    height: 266mm !important;
+    min-height: 266mm !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
     background: #ffffff !important;

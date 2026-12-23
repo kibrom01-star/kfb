@@ -35,6 +35,9 @@ public sealed class WebBridgeCommandHandler
         "app_set_autostart",
     };
 
+    private readonly object _approvedPathsLock = new();
+    private readonly HashSet<string> _approvedReadPaths = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _approvedSavePaths = new(StringComparer.OrdinalIgnoreCase);
     private readonly SqliteDatabaseService _db;
     private readonly BackupService _backupService;
     private readonly Control _uiThreadInvoker;
@@ -177,7 +180,30 @@ public sealed class WebBridgeCommandHandler
     private async Task<BridgeResponse> HandleBackupAsync(BridgeRequest request)
     {
         var destinationPath = GetStringArg(request.Args, "destinationPath");
-        var createdPath = await Task.Run(() => _backupService.CreateBackup(destinationPath));
+        string? validatedDestination = null;
+
+        if (!string.IsNullOrWhiteSpace(destinationPath))
+        {
+            var fullPath = Path.GetFullPath(destinationPath.Trim());
+            if (!BackupService.IsAllowedBackupExtension(fullPath))
+            {
+                return BridgeResponse.Fail(request.Id, "Backup file extension must be .db, .sqlite, .sqlite3, or .json.");
+            }
+
+            if (BackupService.IsLiveDatabaseOrSidecarPath(fullPath, _db.DatabasePath))
+            {
+                return BridgeResponse.Fail(request.Id, "Cannot overwrite the active database file.");
+            }
+
+            if (!ConsumeApprovedOrBackupsPath(_approvedSavePaths, fullPath))
+            {
+                return BridgeResponse.Fail(request.Id, "Backup destination path is not permitted. Please choose a location using the Save dialog.");
+            }
+
+            validatedDestination = fullPath;
+        }
+
+        var createdPath = await Task.Run(() => _backupService.CreateBackup(validatedDestination));
 
         return new BridgeResponse
         {
@@ -201,12 +227,28 @@ public sealed class WebBridgeCommandHandler
             sourcePath = pickResponse.Path;
         }
 
-        await Task.Run(() => _backupService.RestoreBackup(sourcePath));
+        var fullPath = Path.GetFullPath(sourcePath.Trim());
+        if (!BackupService.IsAllowedBackupExtension(fullPath))
+        {
+            return BridgeResponse.Fail(request.Id, "Backup file extension must be .db, .sqlite, .sqlite3, or .json.");
+        }
+
+        if (BackupService.IsLiveDatabaseOrSidecarPath(fullPath, _db.DatabasePath))
+        {
+            return BridgeResponse.Fail(request.Id, "Cannot restore directly from the active database file.");
+        }
+
+        if (!ConsumeApprovedOrBackupsPath(_approvedReadPaths, fullPath))
+        {
+            return BridgeResponse.Fail(request.Id, "Restore source path is not permitted. Please choose a backup file using the Open dialog.");
+        }
+
+        await Task.Run(() => _backupService.RestoreBackup(fullPath));
         return BridgeResponse.Ok(request.Id, new JsonObject
         {
             ["restored"] = true,
-            ["sourcePath"] = sourcePath,
-        }, sourcePath);
+            ["sourcePath"] = fullPath,
+        }, fullPath);
     }
 
     private Task<BridgeResponse> HandleOpenDataFolderAsync(BridgeRequest request)
@@ -232,7 +274,7 @@ public sealed class WebBridgeCommandHandler
             using var dialog = new OpenFileDialog
             {
                 Title = "Select Database Backup",
-                Filter = "Offline Backups (*.db;*.sqlite;*.sqlite3;*.json)|*.db;*.sqlite;*.sqlite3;*.json|SQLite Database (*.db)|*.db|JSON Backup (*.json)|*.json|All Files (*.*)|*.*",
+                Filter = "Offline Backups (*.db;*.sqlite;*.sqlite3;*.json)|*.db;*.sqlite;*.sqlite3;*.json|SQLite Database (*.db)|*.db|JSON Backup (*.json)|*.json",
                 InitialDirectory = Directory.Exists(AppPaths.BackupsDirectory)
                     ? AppPaths.BackupsDirectory
                     : AppPaths.AppDataDirectory,
@@ -246,12 +288,28 @@ public sealed class WebBridgeCommandHandler
                 return BridgeResponse.Fail(request.Id, "File selection cancelled.");
             }
 
+            var fullPath = Path.GetFullPath(dialog.FileName);
+            if (!BackupService.IsAllowedBackupExtension(fullPath))
+            {
+                return BridgeResponse.Fail(request.Id, "Selected file must be a .db, .sqlite, .sqlite3, or .json backup.");
+            }
+
+            if (BackupService.IsLiveDatabaseOrSidecarPath(fullPath, _db.DatabasePath))
+            {
+                return BridgeResponse.Fail(request.Id, "Cannot select the active database file as a restore source.");
+            }
+
+            lock (_approvedPathsLock)
+            {
+                _approvedReadPaths.Add(fullPath);
+            }
+
             return new BridgeResponse
             {
                 Id = request.Id,
                 Success = true,
-                Path = dialog.FileName,
-                Data = new JsonObject { ["path"] = dialog.FileName },
+                Path = fullPath,
+                Data = new JsonObject { ["path"] = fullPath },
             };
         });
     }
@@ -261,8 +319,12 @@ public sealed class WebBridgeCommandHandler
         return InvokeOnUiAsync(() =>
         {
             AppPaths.EnsureDirectoriesExist();
-            var suggestedName = GetStringArg(request.Args, "suggestedName");
-            if (string.IsNullOrWhiteSpace(suggestedName))
+            var rawSuggested = GetStringArg(request.Args, "suggestedName");
+            var suggestedName = string.IsNullOrWhiteSpace(rawSuggested)
+                ? $"app_backup_{DateTime.Now:yyyy-MM-dd}.db"
+                : Path.GetFileName(rawSuggested.Trim());
+
+            if (string.IsNullOrWhiteSpace(suggestedName) || !BackupService.IsAllowedBackupExtension(suggestedName))
             {
                 suggestedName = $"app_backup_{DateTime.Now:yyyy-MM-dd}.db";
             }
@@ -286,12 +348,28 @@ public sealed class WebBridgeCommandHandler
                 return BridgeResponse.Fail(request.Id, "Save location cancelled.");
             }
 
+            var fullPath = Path.GetFullPath(dialog.FileName);
+            if (!BackupService.IsAllowedBackupExtension(fullPath))
+            {
+                return BridgeResponse.Fail(request.Id, "Backup file extension must be .db, .sqlite, .sqlite3, or .json.");
+            }
+
+            if (BackupService.IsLiveDatabaseOrSidecarPath(fullPath, _db.DatabasePath))
+            {
+                return BridgeResponse.Fail(request.Id, "Cannot overwrite the active database file.");
+            }
+
+            lock (_approvedPathsLock)
+            {
+                _approvedSavePaths.Add(fullPath);
+            }
+
             return new BridgeResponse
             {
                 Id = request.Id,
                 Success = true,
-                Path = dialog.FileName,
-                Data = new JsonObject { ["path"] = dialog.FileName },
+                Path = fullPath,
+                Data = new JsonObject { ["path"] = fullPath },
             };
         });
     }
@@ -355,6 +433,27 @@ public sealed class WebBridgeCommandHandler
             }
         });
         return tcs.Task;
+    }
+
+    private bool ConsumeApprovedOrBackupsPath(HashSet<string> approvedPaths, string fullPath)
+    {
+        lock (_approvedPathsLock)
+        {
+            if (approvedPaths.Remove(fullPath))
+            {
+                return true;
+            }
+        }
+
+        return IsInsideBackupsDirectory(fullPath);
+    }
+
+    private static bool IsInsideBackupsDirectory(string fullPath)
+    {
+        var backupsRoot = Path.GetFullPath(AppPaths.BackupsDirectory)
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            + Path.DirectorySeparatorChar;
+        return fullPath.StartsWith(backupsRoot, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string? GetStringArg(JsonObject? args, string propertyName)

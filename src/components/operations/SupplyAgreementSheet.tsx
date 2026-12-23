@@ -177,7 +177,7 @@ export function SupplyAgreementSheet({
 
   return (
     <div
-      className={`printable-letter-page mx-auto w-full max-w-[740px] bg-white text-slate-950 border border-slate-300 px-7 py-6 sm:px-9 sm:py-7 min-h-[268mm] print:min-h-[268mm] print:p-6 flex flex-col justify-between shadow-none ${className}`}
+      className={`printable-letter-page mx-auto w-full max-w-[740px] bg-white text-slate-950 border border-slate-300 px-7 py-6 sm:px-9 sm:py-7 min-h-[268mm] flex flex-col justify-between shadow-none ${className}`}
     >
       <div className={`space-y-3 leading-[1.45] text-slate-950 ${bClass}`}>
         {/* Top Ref & Date + Centered Agreement Title (no separating line) */}

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Text.Json;
@@ -15,6 +16,22 @@ namespace App.Desktop.Forms;
 public sealed class MainForm : Form
 {
     private const string VirtualHostName = "app.local";
+    private static readonly HashSet<string> AllowedAuthHosts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        VirtualHostName,
+        "elegant-yarn-3vxch.firebaseapp.com",
+        "elegant-yarn-3vxch.web.app",
+        "accounts.google.com",
+        "apis.google.com",
+        "oauth2.googleapis.com",
+        "identitytoolkit.googleapis.com",
+        "securetoken.googleapis.com",
+        "www.googleapis.com",
+        "ssl.gstatic.com",
+        "www.gstatic.com",
+        "lh3.googleusercontent.com",
+        "accounts.youtube.com",
+    };
 
     private readonly SqliteDatabaseService _db;
     private readonly BackupService _backupService;
@@ -128,6 +145,13 @@ public sealed class MainForm : Form
                 : docTitle;
         };
 
+        var frontendDir = AppPaths.ResolveFrontendDistDirectory();
+        if (frontendDir == null)
+        {
+            core.NavigateToString(BuildMissingFrontendHtml());
+            return;
+        }
+
         _bridgeHandler = new WebBridgeCommandHandler(
             _db,
             _backupService,
@@ -136,14 +160,8 @@ public sealed class MainForm : Form
             onCancelClose: CancelCloseFromBridge);
 
         core.WebMessageReceived += Core_WebMessageReceived;
+        core.NavigationStarting += Core_NavigationStarting;
         core.NewWindowRequested += Core_NewWindowRequested;
-
-        var frontendDir = AppPaths.ResolveFrontendDistDirectory();
-        if (frontendDir == null)
-        {
-            core.NavigateToString(BuildMissingFrontendHtml());
-            return;
-        }
 
         core.SetVirtualHostNameToFolderMapping(
             VirtualHostName,
@@ -159,9 +177,17 @@ public sealed class MainForm : Form
         core.Navigate($"https://{VirtualHostName}/index.html");
     }
 
+    private static void Core_NavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
+    {
+        if (!IsAllowedMainFrameUri(e.Uri))
+        {
+            e.Cancel = true;
+        }
+    }
+
     private async void Core_WebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        if (_bridgeHandler == null) return;
+        if (_bridgeHandler == null || !IsAllowedMainFrameUri(e.Source)) return;
 
         BridgeResponse response;
         try
@@ -263,6 +289,14 @@ public sealed class MainForm : Form
         }
     }
 
+    private static bool IsAllowedMainFrameUri(string? uri)
+    {
+        return Uri.TryCreate(uri, UriKind.Absolute, out var parsed)
+            && string.Equals(parsed.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(parsed.Host, VirtualHostName, StringComparison.OrdinalIgnoreCase)
+            && parsed.IsDefaultPort;
+    }
+
     private static bool IsAllowedPopupStartUri(string? uri)
     {
         if (string.IsNullOrWhiteSpace(uri) ||
@@ -272,24 +306,14 @@ public sealed class MainForm : Form
         }
 
         return Uri.TryCreate(uri, UriKind.Absolute, out var parsed)
-            && parsed.Scheme == Uri.UriSchemeHttps
+            && string.Equals(parsed.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+            && parsed.IsDefaultPort
             && IsAllowedAuthHost(parsed.Host);
     }
 
     private static bool IsAllowedAuthHost(string host)
     {
-        if (string.IsNullOrWhiteSpace(host)) return false;
-        var h = host.Trim().ToLowerInvariant();
-        return h == VirtualHostName
-            || h == "elegant-yarn-3vxch.firebaseapp.com"
-            || h == "elegant-yarn-3vxch.web.app"
-            || h == "google.com"
-            || h.EndsWith(".google.com", StringComparison.Ordinal)
-            || h == "googleapis.com"
-            || h.EndsWith(".googleapis.com", StringComparison.Ordinal)
-            || h.EndsWith(".gstatic.com", StringComparison.Ordinal)
-            || h.EndsWith(".googleusercontent.com", StringComparison.Ordinal)
-            || h == "accounts.youtube.com";
+        return !string.IsNullOrWhiteSpace(host) && AllowedAuthHosts.Contains(host.Trim());
     }
 
     private void ConfirmCloseFromBridge()

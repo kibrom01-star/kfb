@@ -2597,7 +2597,7 @@ export function WeeklyReportView({
               <div className="p-4 sm:p-6 overflow-y-auto flex-1 print:p-0 print:overflow-visible">
                 <div
                   id="printable-document-sheet"
-                  className="printable-document printable-flow p-4 sm:p-6 bg-white text-slate-950 border border-slate-900 space-y-3.5 print:space-y-2.5 print:m-0 print:p-0 print:border-none"
+                  className="printable-document printable-flow p-4 sm:p-6 bg-white text-slate-950 border border-slate-900 space-y-3.5 print:space-y-2.5 print:m-0 print:border-none"
                 >
                   {/* Company & Period Header */}
                   <div className="border-b-2 border-slate-900 pb-2.5 space-y-1.5 print:break-inside-avoid">

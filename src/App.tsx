@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
-import { DataProvider } from "./context/DataContext";
+import { DataProvider, useData } from "./context/DataContext";
 import { LanguageProvider } from "./context/LanguageContext";
 import { RoleProvider } from "./context/RoleContext";
 import { Layout } from "./components/layout/Layout";
@@ -8,6 +8,7 @@ import { ToastContainer } from "./components/common/ToastContainer";
 import { ErrorBoundary } from "./components/common/ErrorBoundary";
 import { PopupResizeManager } from "./components/common/PopupResizeManager";
 import { PWAUpdatePrompt } from "./components/common/PWAUpdatePrompt";
+import { SplashScreen } from "./components/common/SplashScreen";
 import { AuthProvider } from "./context/AuthContext";
 import { AuthModal } from "./components/auth/AuthModal";
 import type { UnifiedReportTab } from "./components/finance/FinancialSummaryView";
@@ -75,6 +76,7 @@ const PriceCalculatorView = lazyWithRetry(() => import("./components/finance/Pri
 const SettingsView = lazyWithRetry(() => import("./components/settings/SettingsView"), "SettingsView");
 
 function AppContent() {
+  const { isDataLoaded } = useData();
 
   React.useEffect(() => {
     const syncModalLock = () => {
@@ -171,6 +173,7 @@ function AppContent() {
       <PWAUpdatePrompt />
       <AuthModal />
       <PopupResizeManager />
+      <SplashScreen ready={isDataLoaded} />
     </HashRouter>
   );
 }

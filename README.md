@@ -2,7 +2,7 @@
 
 Offline hollow concrete block manufacturing management system built with **C# WinForms (.NET 10 LTS)**, **Microsoft WebView2**, **SQLite (`Microsoft.Data.Sqlite`)**, **NSIS**, and the **React + Vite + TypeScript** frontend.
 
-No Electron, Tauri, Rust/Cargo, Firebase, or internet connection is required to build or run this application on Windows. Because the workspace starts empty, you enter your own Company Name, TIN, phone, address, and preferences in **Settings** after first launch, and the window title automatically syncs to your company name.
+No Electron, Tauri, Rust/Cargo, or internet connection is required to build or run this application on Windows. Optional Firebase Cloud Sync integration files are included in the repository but currently paused so the desktop app runs fully offline on local SQLite. Because the workspace starts empty, you enter your own Company Name, TIN, phone, address, and preferences in **Settings** after first launch, and the window title automatically syncs to your company name.
 
 ---
 
@@ -34,7 +34,7 @@ Desktop/
 │   ├── App.Desktop.csproj
 │   └── Program.cs
 ├── installer/
-│   ├── Desktop-Setup.nsi       # NSIS installer script -> Desktop-Setup.exe
+│   ├── Desktop-Setup.nsi       # NSIS installer script -> KFB-Setup.exe
 │   └── app.ico
 ├── App.Desktop.sln
 ├── package.json
@@ -50,9 +50,9 @@ Install on your Windows 10 / Windows 11 development machine:
 1. **Node.js 20+ (LTS)** — [https://nodejs.org/](https://nodejs.org/)
 2. **.NET 10 SDK (LTS)** with Windows Desktop workload (`net10.0-windows`) — [https://dotnet.microsoft.com/download/dotnet/10.0](https://dotnet.microsoft.com/download/dotnet/10.0)
 3. **Microsoft Edge WebView2 Runtime** (pre-installed on Windows 11 and most Windows 10 PCs)
-4. **NSIS 3.x** (Nullsoft Scriptable Install System) — [https://nsis.sourceforge.io/](https://nsis.sourceforge.io/) *(only needed to build `Desktop-Setup.exe`)*
+4. **NSIS 3.x** (Nullsoft Scriptable Install System) — [https://nsis.sourceforge.io/](https://nsis.sourceforge.io/) *(only needed to build `KFB-Setup.exe`)*
 
-> **Offline WebView2 Deployment:** To include an offline WebView2 installer inside `Desktop-Setup.exe` for air-gapped Windows PCs, download Microsoft's *WebView2 Evergreen Standalone Installer (x64)* (`MicrosoftEdgeWebView2RuntimeInstallerX64.exe`) and place it at `installer\WebView2Runtime\MicrosoftEdgeWebView2RuntimeInstallerX64.exe` before compiling `Desktop-Setup.nsi`.
+> **Offline WebView2 Deployment:** To include an offline WebView2 installer inside `KFB-Setup.exe` for air-gapped Windows PCs, download Microsoft's *WebView2 Evergreen Standalone Installer (x64)* (`MicrosoftEdgeWebView2RuntimeInstallerX64.exe`) and place it at `installer\WebView2Runtime\MicrosoftEdgeWebView2RuntimeInstallerX64.exe` before compiling `Desktop-Setup.nsi`.
 
 ---
 
@@ -73,7 +73,7 @@ dotnet restore App.Desktop/App.Desktop.csproj
 npm run desktop:build
 ```
 
-This runs `vite build` (creating `dist/`) and `dotnet build App.Desktop/App.Desktop.csproj -c Release`, which automatically copies `dist/` into `frontend/` next to `App.Desktop.exe`.
+This runs `vite build` (creating `dist/`) and `dotnet build App.Desktop/App.Desktop.csproj -c Release`, which automatically copies `dist/` into `frontend/` next to `KFB.exe`.
 
 ### 3. Run Locally on Windows
 
@@ -84,14 +84,14 @@ npm run desktop:run
 Or run the compiled Release binary directly:
 
 ```powershell
-.\App.Desktop\bin\Release\net10.0-windows\win-x64\App.Desktop.exe
+.\App.Desktop\bin\Release\net10.0-windows\win-x64\KFB.exe
 ```
 
 *(Or open `App.Desktop.sln` in Visual Studio 2022/2026 after running `npm run build` and press **F5**.)*
 
 ---
 
-## Build the Windows Installer (`Desktop-Setup.exe`)
+## Build the Windows Installer (`KFB-Setup.exe`)
 
 1. Publish the Release desktop build (bundles the React `frontend/` directory):
 
@@ -107,11 +107,11 @@ makensis installer\Desktop-Setup.nsi
 
 *(Or run both steps together with `npm run installer:build` if `makensis` is on your `PATH`.)*
 
-Output installer: **`installer\Desktop-Setup.exe`**
+Output installer: **`installer\KFB-Setup.exe`**
 
 ### Installer Details
 - **Product Name:** `Block Manufacturing`
-- **Version:** `4.00`
+- **Version:** `4.25`
 - **Install Location:** `C:\Program Files\Block Manufacturing`
 - **Shortcuts:** Desktop + Start Menu (`Block Manufacturing` & `Uninstall Block Manufacturing`)
 - **Uninstall Safety:** Removes program binaries and shortcuts only; `%LOCALAPPDATA%\BlockManufacturing` (database + backups) is preserved.
@@ -124,13 +124,13 @@ Output installer: **`installer\Desktop-Setup.exe`**
 - **Automatic & Manual Backups:** `%LOCALAPPDATA%\BlockManufacturing\backups\`
 - **Permissions:** Normal daily use does **not** require Windows Administrator privileges because all database, backup, and WebView2 cache files are stored inside `%LOCALAPPDATA%\BlockManufacturing`.
 - **Legacy Electron/Tauri Migration:** On first launch when `app.db` has no records yet, `LegacyMigrationService` scans `%LOCALAPPDATA%` and `%APPDATA%` for legacy desktop `.db` / `.sqlite` databases, saves a backup copy first, and imports existing records without deleting or modifying legacy files.
-- **Restore Safety:** `BackupService` validates SQLite magic bytes, runs `PRAGMA integrity_check`, verifies expected tables, and saves an automatic `pre_restore_*.db` snapshot before replacing the active database.
+- **Restore Safety:** `BackupService` validates SQLite magic bytes, runs `PRAGMA integrity_check`, verifies expected tables and schema version, writes backups atomically via temp files, locks the database exclusively during restore/rollback, cleans stale `-wal`/`-shm` sidecars, and saves an automatic `pre_restore_*.db` snapshot before replacing the active database.
 
 ---
 
 ## Supported JS-to-C# WebBridge Commands
 
-All commands sent through `window.chrome.webview.postMessage` are validated against an allowlist in `WebBridgeCommandHandler.cs` (arbitrary SQL from JavaScript is strictly blocked):
+All commands sent through `window.chrome.webview.postMessage` require the `https://app.local/` origin and are validated against an allowlist in `WebBridgeCommandHandler.cs` (arbitrary SQL from JavaScript and unapproved backup/restore file paths are strictly blocked):
 
 - `db_get_info`
 - `db_get_all_data`
@@ -159,4 +159,4 @@ After running `npm run desktop:run` on a Windows PC, verify:
 4. **Backup & Restore:** In **Settings**, test **Backup SQLite (.db)**, confirm the native Windows Save dialog opens and creates a `.db` file, and test **Restore SQLite (.db)** (requires Manager PIN if configured).
 5. **Open Data Folder:** Click **Open Data Folder** in Settings and confirm Windows Explorer opens `%LOCALAPPDATA%\BlockManufacturing`.
 6. **Printing:** Open a Sale GDN, Proforma Invoice, Official Letter, or Report and click Print (`Ctrl+P`) to verify Windows native print preview renders crisp white A4 output.
-7. **Installer & Uninstall:** Run `installer\Desktop-Setup.exe`, verify Desktop/Start Menu shortcuts launch `App.Desktop.exe` without Admin elevation, then run the Uninstaller and verify `%LOCALAPPDATA%\BlockManufacturing\app.db` remains intact.
+7. **Installer & Uninstall:** Run `installer\KFB-Setup.exe`, verify Desktop/Start Menu shortcuts launch `KFB.exe` without Admin elevation, then run the Uninstaller and verify `%LOCALAPPDATA%\BlockManufacturing\app.db` remains intact.

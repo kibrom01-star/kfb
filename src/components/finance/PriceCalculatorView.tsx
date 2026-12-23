@@ -1117,7 +1117,7 @@ export function PriceCalculatorView() {
             <div className="p-4 sm:p-6 overflow-y-auto flex-1 print:p-2 print:overflow-visible">
               <div
                 id="printable-document-sheet"
-                className="printable-document printable-flow p-4 sm:p-6 bg-white text-slate-900 space-y-4 print:m-0 print:p-0"
+                className="printable-document printable-flow p-4 sm:p-6 bg-white text-slate-900 space-y-4 print:m-0"
               >
                 {printSheetPage === "calculator" ? (
                   <>

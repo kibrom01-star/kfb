@@ -13,9 +13,10 @@
     <Product>Block Manufacturing</Product>
     <Title>Block Manufacturing Desktop</Title>
     <Company>Block Manufacturing</Company>
-    <Version>4.21</Version>
-    <AssemblyVersion>4.2.1.0</AssemblyVersion>
-    <FileVersion>4.2.1.0</FileVersion>
+    <Version>4.25</Version>
+    <AssemblyVersion>4.2.5.0</AssemblyVersion>
+    <FileVersion>4.2.5.0</FileVersion>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
 
     <ApplicationIcon>Resources\app.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>

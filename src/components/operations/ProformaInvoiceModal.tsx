@@ -269,7 +269,7 @@ export function ProformaInvoiceModal({ data, onClose }: ProformaInvoiceModalProp
         <div className="p-4 sm:p-6 overflow-y-auto flex-1 bg-slate-100/90 print:bg-white print:p-0 print:overflow-visible">
           <div
             id="printable-document-sheet"
-            className="printable-document relative isolate overflow-hidden p-6 sm:p-7 bg-white border border-slate-200 rounded-md text-slate-900 print:border-none print:rounded-none print:m-0 print:p-0 shadow-sm print:shadow-none"
+            className="printable-document relative isolate overflow-hidden p-6 sm:p-7 bg-white border border-slate-200 rounded-md text-slate-900 print:border-none print:rounded-none print:m-0 shadow-sm print:shadow-none"
           >
             <PdfWatermark text="PROFORMA" />
             <div className="relative z-10 space-y-4">

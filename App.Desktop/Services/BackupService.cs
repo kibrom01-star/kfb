@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -16,11 +18,34 @@ namespace App.Desktop.Services;
 public sealed class BackupService
 {
     private static readonly byte[] SqliteHeaderMagic = Encoding.ASCII.GetBytes("SQLite format 3\0");
+    private static readonly HashSet<string> AllowedBackupExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".db",
+        ".sqlite",
+        ".sqlite3",
+        ".json",
+    };
+
     private readonly SqliteDatabaseService _db;
 
     public BackupService(SqliteDatabaseService db)
     {
         _db = db;
+    }
+
+    public static bool IsAllowedBackupExtension(string filePath)
+    {
+        var ext = Path.GetExtension(filePath);
+        return !string.IsNullOrWhiteSpace(ext) && AllowedBackupExtensions.Contains(ext);
+    }
+
+    public static bool IsLiveDatabaseOrSidecarPath(string candidatePath, string liveDbPath)
+    {
+        var fullCandidate = Path.GetFullPath(candidatePath);
+        var fullLive = Path.GetFullPath(liveDbPath);
+        return string.Equals(fullCandidate, fullLive, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(fullCandidate, fullLive + "-wal", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(fullCandidate, fullLive + "-shm", StringComparison.OrdinalIgnoreCase);
     }
 
     public string CreateBackup(string? destinationPath = null)
@@ -40,55 +65,79 @@ public sealed class BackupService
             targetPath = Path.GetFullPath(destinationPath.Trim());
         }
 
+        if (!IsAllowedBackupExtension(targetPath))
+        {
+            throw new InvalidDataException("Backup file extension must be .db, .sqlite, .sqlite3, or .json.");
+        }
+
+        if (IsLiveDatabaseOrSidecarPath(targetPath, _db.DatabasePath))
+        {
+            throw new InvalidOperationException("Cannot overwrite the live database file with a backup.");
+        }
+
         var parentDir = Path.GetDirectoryName(targetPath);
         if (!string.IsNullOrWhiteSpace(parentDir))
         {
             Directory.CreateDirectory(parentDir);
         }
 
-        if (string.Equals(Path.GetExtension(targetPath), ".json", StringComparison.OrdinalIgnoreCase))
+        return _db.ExecuteExclusive(() =>
         {
-            var data = _db.GetAllData();
-            data["_backupMeta"] = new JsonObject
+            var tempPath = $"{targetPath}.{Guid.NewGuid():N}.tmp";
+            try
             {
-                ["app"] = "Block Manufacturing Desktop",
-                ["version"] = "4.00",
-                ["exportedAt"] = DateTime.UtcNow.ToString("O"),
-            };
-            File.WriteAllText(
-                targetPath,
-                data.ToJsonString(new JsonSerializerOptions { WriteIndented = true }),
-                Encoding.UTF8
-            );
-            return targetPath;
-        }
+                if (string.Equals(Path.GetExtension(targetPath), ".json", StringComparison.OrdinalIgnoreCase))
+                {
+                    var appVersion = typeof(BackupService).Assembly
+                        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+                        .InformationalVersion?.Split('+')[0] ?? "4.25";
 
-        if (File.Exists(targetPath))
-        {
-            File.Delete(targetPath);
-        }
+                    var data = _db.GetAllData();
+                    data["_backupMeta"] = new JsonObject
+                    {
+                        ["app"] = "Block Manufacturing Desktop",
+                        ["version"] = appVersion,
+                        ["exportedAt"] = DateTime.UtcNow.ToString("O"),
+                    };
+                    File.WriteAllText(
+                        tempPath,
+                        data.ToJsonString(new JsonSerializerOptions { WriteIndented = true }),
+                        Encoding.UTF8
+                    );
+                    File.Move(tempPath, targetPath, overwrite: true);
+                    return targetPath;
+                }
 
-        using (var sourceConn = _db.CreateConnection(readOnly: false))
-        {
-            using (var ckpt = sourceConn.CreateCommand())
-            {
-                ckpt.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
-                ckpt.ExecuteNonQuery();
+                using (var sourceConn = _db.CreateConnection(readOnly: false))
+                {
+                    using (var ckpt = sourceConn.CreateCommand())
+                    {
+                        ckpt.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+                        ckpt.ExecuteNonQuery();
+                    }
+
+                    using var destConn = new SqliteConnection(new SqliteConnectionStringBuilder
+                    {
+                        DataSource = tempPath,
+                        Mode = SqliteOpenMode.ReadWriteCreate,
+                        Pooling = false,
+                    }.ToString());
+                    destConn.Open();
+
+                    sourceConn.BackupDatabase(destConn);
+                }
+
+                SqliteConnection.ClearAllPools();
+                DeleteWalSidecars(tempPath);
+                File.Move(tempPath, targetPath, overwrite: true);
+                return targetPath;
             }
-
-            using var destConn = new SqliteConnection(new SqliteConnectionStringBuilder
+            finally
             {
-                DataSource = targetPath,
-                Mode = SqliteOpenMode.ReadWriteCreate,
-                Pooling = false,
-            }.ToString());
-            destConn.Open();
-
-            sourceConn.BackupDatabase(destConn);
-        }
-
-        SqliteConnection.ClearAllPools();
-        return targetPath;
+                TryDeleteFile(tempPath);
+                DeleteWalSidecars(tempPath);
+            }
+        });
     }
 
     public void RestoreBackup(string sourcePath)
@@ -100,6 +149,12 @@ public sealed class BackupService
         if (!File.Exists(fullSource))
             throw new FileNotFoundException("Selected backup file was not found.", fullSource);
 
+        if (!IsAllowedBackupExtension(fullSource))
+            throw new InvalidDataException("Backup file extension must be .db, .sqlite, .sqlite3, or .json.");
+
+        if (IsLiveDatabaseOrSidecarPath(fullSource, _db.DatabasePath))
+            throw new InvalidOperationException("Cannot restore directly from the active database file.");
+
         var ext = Path.GetExtension(fullSource).ToLowerInvariant();
         if (ext == ".json")
         {
@@ -107,62 +162,70 @@ public sealed class BackupService
             return;
         }
 
-        ValidateSqliteBackupFile(fullSource);
-
-        string? safetyBackupPath = null;
-        if (File.Exists(_db.DatabasePath) && new FileInfo(_db.DatabasePath).Length > 0)
+        _db.ExecuteExclusive(() =>
         {
-            safetyBackupPath = Path.Combine(
-                AppPaths.BackupsDirectory,
-                $"pre_restore_{DateTime.Now:yyyyMMdd_HHmmss}.db"
-            );
-            CreateBackup(safetyBackupPath);
-        }
+            ValidateSqliteBackupFile(fullSource);
 
-        SqliteConnection.ClearAllPools();
-
-        try
-        {
-            using (var backupConn = new SqliteConnection(new SqliteConnectionStringBuilder
+            string? safetyBackupPath = null;
+            if (File.Exists(_db.DatabasePath) && new FileInfo(_db.DatabasePath).Length > 0)
             {
-                DataSource = fullSource,
-                Mode = SqliteOpenMode.ReadOnly,
-                Pooling = false,
-            }.ToString()))
-            {
-                backupConn.Open();
+                safetyBackupPath = Path.Combine(
+                    AppPaths.BackupsDirectory,
+                    $"pre_restore_{DateTime.Now:yyyyMMdd_HHmmss_fff}.db"
+                );
+                CreateBackup(safetyBackupPath);
+            }
 
-                using var liveConn = new SqliteConnection(new SqliteConnectionStringBuilder
+            TryCheckpointAndClearWal(_db.DatabasePath);
+            DeleteWalSidecars(_db.DatabasePath);
+
+            try
+            {
+                using (var backupConn = new SqliteConnection(new SqliteConnectionStringBuilder
                 {
-                    DataSource = _db.DatabasePath,
-                    Mode = SqliteOpenMode.ReadWriteCreate,
+                    DataSource = fullSource,
+                    Mode = SqliteOpenMode.ReadOnly,
                     Pooling = false,
-                }.ToString());
-                liveConn.Open();
+                }.ToString()))
+                {
+                    backupConn.Open();
 
-                backupConn.BackupDatabase(liveConn);
+                    using var liveConn = new SqliteConnection(new SqliteConnectionStringBuilder
+                    {
+                        DataSource = _db.DatabasePath,
+                        Mode = SqliteOpenMode.ReadWriteCreate,
+                        Pooling = false,
+                    }.ToString());
+                    liveConn.Open();
+
+                    backupConn.BackupDatabase(liveConn);
+                }
+
+                SqliteConnection.ClearAllPools();
+                DeleteWalSidecars(_db.DatabasePath);
+                _db.ReinitializeAfterRestore();
             }
-
-            SqliteConnection.ClearAllPools();
-            _db.ReinitializeAfterRestore();
-        }
-        catch
-        {
-            if (!string.IsNullOrWhiteSpace(safetyBackupPath) && File.Exists(safetyBackupPath))
+            catch
             {
-                try
+                if (!string.IsNullOrWhiteSpace(safetyBackupPath) && File.Exists(safetyBackupPath))
                 {
-                    SqliteConnection.ClearAllPools();
-                    File.Copy(safetyBackupPath, _db.DatabasePath, overwrite: true);
-                    _db.ReinitializeAfterRestore();
+                    try
+                    {
+                        TryCheckpointAndClearWal(_db.DatabasePath);
+                        SqliteConnection.ClearAllPools();
+                        DeleteWalSidecars(_db.DatabasePath);
+                        File.Copy(safetyBackupPath, _db.DatabasePath, overwrite: true);
+                        DeleteWalSidecars(_db.DatabasePath);
+                        _db.ReinitializeAfterRestore();
+                    }
+                    catch
+                    {
+                        // Preserve safety backup file for manual recovery
+                    }
                 }
-                catch
-                {
-                    // Preserve safety backup file for manual recovery
-                }
+                throw;
             }
-            throw;
-        }
+        });
     }
 
     private void RestoreFromJsonBackup(string jsonPath)
@@ -183,16 +246,19 @@ public sealed class BackupService
         if (!hasKnownKey)
             throw new InvalidDataException("JSON file does not contain recognized manufacturing data.");
 
-        if (File.Exists(_db.DatabasePath) && new FileInfo(_db.DatabasePath).Length > 0)
+        _db.ExecuteExclusive(() =>
         {
-            var safetyBackupPath = Path.Combine(
-                AppPaths.BackupsDirectory,
-                $"pre_restore_{DateTime.Now:yyyyMMdd_HHmmss}.db"
-            );
-            CreateBackup(safetyBackupPath);
-        }
+            if (File.Exists(_db.DatabasePath) && new FileInfo(_db.DatabasePath).Length > 0)
+            {
+                var safetyBackupPath = Path.Combine(
+                    AppPaths.BackupsDirectory,
+                    $"pre_restore_{DateTime.Now:yyyyMMdd_HHmmss_fff}.db"
+                );
+                CreateBackup(safetyBackupPath);
+            }
 
-        _db.SaveAllData(obj);
+            _db.SaveAllData(obj);
+        });
     }
 
     public static void ValidateSqliteBackupFile(string filePath)
@@ -256,6 +322,72 @@ public sealed class BackupService
         if (!hasDomainTable)
         {
             throw new InvalidDataException("Selected SQLite file does not contain recognized manufacturing tables.");
+        }
+
+        if (tables.Contains("schema_migrations"))
+        {
+            using var versionCmd = conn.CreateCommand();
+            versionCmd.CommandText = "SELECT MAX(version) FROM schema_migrations;";
+            var scalar = versionCmd.ExecuteScalar();
+            if (scalar != null && scalar != DBNull.Value)
+            {
+                var backupVersion = Convert.ToInt32(scalar, CultureInfo.InvariantCulture);
+                if (backupVersion > DatabaseSchema.CurrentSchemaVersion)
+                {
+                    throw new InvalidDataException(
+                        $"This backup was created with a newer database schema (v{backupVersion}). Current supported schema is v{DatabaseSchema.CurrentSchemaVersion}. Please update the application before restoring.");
+                }
+            }
+        }
+    }
+
+    private static void TryCheckpointAndClearWal(string dbPath)
+    {
+        SqliteConnection.ClearAllPools();
+        if (!File.Exists(dbPath)) return;
+
+        try
+        {
+            using var conn = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = dbPath,
+                Mode = SqliteOpenMode.ReadWrite,
+                Pooling = false,
+                DefaultTimeout = 5,
+            }.ToString());
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+            cmd.ExecuteNonQuery();
+        }
+        catch
+        {
+            // Best-effort checkpoint; sidecars will be removed before restore/rollback copy.
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+        }
+    }
+
+    private static void DeleteWalSidecars(string dbPath)
+    {
+        TryDeleteFile(dbPath + "-wal");
+        TryDeleteFile(dbPath + "-shm");
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch
+        {
+            // Leave cleanup error non-fatal for temp/sidecar files.
         }
     }
 }

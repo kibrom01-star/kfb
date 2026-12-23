@@ -87,6 +87,22 @@ public sealed class SqliteDatabaseService
         }
     }
 
+    public void ExecuteExclusive(Action action)
+    {
+        lock (_dbLock)
+        {
+            action();
+        }
+    }
+
+    public T ExecuteExclusive<T>(Func<T> action)
+    {
+        lock (_dbLock)
+        {
+            return action();
+        }
+    }
+
     public JsonObject GetDbInfo()
     {
         lock (_dbLock)

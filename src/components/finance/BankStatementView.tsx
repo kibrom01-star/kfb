@@ -1024,7 +1024,7 @@ export function BankStatementView() {
         <div className="p-4 sm:p-6 overflow-y-auto flex-1 print:p-0 print:overflow-visible">
           <div
             id="printable-document-sheet"
-            className="printable-document printable-flow p-4 sm:p-6 bg-white text-slate-950 border border-slate-900 space-y-4 print:space-y-3 print:m-0 print:p-0 print:border-none"
+            className="printable-document printable-flow p-4 sm:p-6 bg-white text-slate-950 border border-slate-900 space-y-4 print:space-y-3 print:m-0 print:border-none"
           >
             {/* Company & Statement Header */}
             <div className="border-b-2 border-slate-900 pb-3 space-y-1.5 print-keep-together">
