@@ -21,6 +21,7 @@ public sealed class WebBridgeCommandHandler
     {
         "db_get_info",
         "db_get_all_data",
+        "db_get_table",
         "db_save_all_data",
         "db_save_entity",
         "db_delete_entity",
@@ -91,6 +92,8 @@ public sealed class WebBridgeCommandHandler
                 "db_get_all_data" => await Task.Run(() =>
                     BridgeResponse.Ok(request.Id, _db.GetAllData())),
 
+                "db_get_table" => await HandleGetTablePageAsync(request),
+
                 "db_save_all_data" => await HandleSaveAllDataAsync(request),
 
                 "db_save_entity" => await HandleSaveEntityAsync(request),
@@ -130,6 +133,21 @@ public sealed class WebBridgeCommandHandler
         {
             return BridgeResponse.Fail(request.Id, ex.Message);
         }
+    }
+
+    private async Task<BridgeResponse> HandleGetTablePageAsync(BridgeRequest request)
+    {
+        var table = GetStringArg(request.Args, "table");
+        if (string.IsNullOrWhiteSpace(table))
+        {
+            return BridgeResponse.Fail(request.Id, "Argument 'table' is required.");
+        }
+
+        var limit = GetIntArg(request.Args, "limit", 100);
+        var offset = GetIntArg(request.Args, "offset", 0);
+
+        var page = await Task.Run(() => _db.GetTablePage(table, limit, offset));
+        return BridgeResponse.Ok(request.Id, page);
     }
 
     private async Task<BridgeResponse> HandleSaveAllDataAsync(BridgeRequest request)
@@ -462,5 +480,19 @@ public sealed class WebBridgeCommandHandler
         if (!args.TryGetPropertyValue(propertyName, out var node) || node == null) return null;
         if (node is JsonValue jv && jv.TryGetValue<string>(out var s)) return s;
         return node.ToString();
+    }
+
+    private static int GetIntArg(JsonObject? args, string propertyName, int defaultValue)
+    {
+        if (args == null) return defaultValue;
+        if (!args.TryGetPropertyValue(propertyName, out var node) || node == null) return defaultValue;
+        if (node is JsonValue jv)
+        {
+            if (jv.TryGetValue<int>(out var i)) return i;
+            if (jv.TryGetValue<long>(out var l)) return (int)Math.Clamp(l, int.MinValue, int.MaxValue);
+            if (jv.TryGetValue<double>(out var d) && double.IsFinite(d)) return (int)Math.Clamp(Math.Truncate(d), int.MinValue, int.MaxValue);
+            if (jv.TryGetValue<string>(out var s) && int.TryParse(s, out var parsed)) return parsed;
+        }
+        return int.TryParse(node.ToString(), out var fallback) ? fallback : defaultValue;
     }
 }

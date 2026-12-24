@@ -41,6 +41,8 @@ public sealed class MainForm : Form
 
     private bool _allowCloseNow;
     private bool _closePromptInProgress;
+    private bool _isWebViewSuspended;
+    private System.Windows.Forms.Timer? _suspendTimer;
 
     public MainForm(SqliteDatabaseService db)
     {
@@ -68,7 +70,11 @@ public sealed class MainForm : Form
         };
         Controls.Add(_webView);
 
+        _suspendTimer = new System.Windows.Forms.Timer { Interval = 15000 };
+        _suspendTimer.Tick += SuspendTimer_Tick;
+
         Load += MainForm_Load;
+        Resize += MainForm_Resize;
         FormClosing += MainForm_FormClosing;
     }
 
@@ -120,14 +126,18 @@ public sealed class MainForm : Form
     {
         AppPaths.EnsureDirectoriesExist();
 
+        var envOptions = new CoreWebView2EnvironmentOptions(
+            additionalBrowserArguments: "--renderer-process-limit=1 --disable-features=msWebOOUI,msPdfOOUI,Translate --disable-background-networking");
         var env = await CoreWebView2Environment.CreateAsync(
             browserExecutableFolder: null,
-            userDataFolder: AppPaths.WebViewUserDataDirectory);
+            userDataFolder: AppPaths.WebViewUserDataDirectory,
+            options: envOptions);
         _webViewEnv = env;
 
         await _webView.EnsureCoreWebView2Async(env);
 
         var core = _webView.CoreWebView2;
+        core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
         core.Settings.IsWebMessageEnabled = true;
         core.Settings.AreDefaultScriptDialogsEnabled = true;
         core.Settings.AreBrowserAcceleratorKeysEnabled = true;
@@ -378,10 +388,67 @@ public sealed class MainForm : Form
         }
     }
 
+    private void MainForm_Resize(object? sender, EventArgs e)
+    {
+        if (_suspendTimer == null || IsDisposed) return;
+
+        if (WindowState == FormWindowState.Minimized)
+        {
+            if (!_isWebViewSuspended && _webView.CoreWebView2 != null)
+            {
+                _suspendTimer.Stop();
+                _suspendTimer.Start();
+            }
+            return;
+        }
+
+        _suspendTimer.Stop();
+        if (_isWebViewSuspended && _webView.CoreWebView2 != null)
+        {
+            try
+            {
+                _webView.CoreWebView2.Resume();
+            }
+            catch
+            {
+                // Ignore if runtime already resumed
+            }
+            _isWebViewSuspended = false;
+        }
+    }
+
+    private async void SuspendTimer_Tick(object? sender, EventArgs e)
+    {
+        _suspendTimer?.Stop();
+        if (IsDisposed || WindowState != FormWindowState.Minimized || _isWebViewSuspended)
+        {
+            return;
+        }
+
+        var core = _webView.CoreWebView2;
+        if (core == null) return;
+
+        try
+        {
+            _isWebViewSuspended = await core.TrySuspendAsync();
+        }
+        catch
+        {
+            // Keep app running normally if suspend is rejected
+        }
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
+            if (_suspendTimer != null)
+            {
+                _suspendTimer.Stop();
+                _suspendTimer.Tick -= SuspendTimer_Tick;
+                _suspendTimer.Dispose();
+                _suspendTimer = null;
+            }
             _webView.Dispose();
         }
         base.Dispose(disposing);

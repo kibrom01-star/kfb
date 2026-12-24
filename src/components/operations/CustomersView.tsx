@@ -11,6 +11,7 @@ import { EmptyState } from "../common/EmptyState";
 import { Pagination } from "../common/Pagination";
 import {
   formatCurrency,
+  formatExactCurrency,
   formatNumber,
   formatDate,
   formatGregorianDate,
@@ -19,6 +20,7 @@ import {
   normalizeEntityKey,
   normalizeEntityName,
   getNextCustomerInvoiceNumber,
+  useAmountsHidden,
 } from "../../lib/format";
 import { getCompanyPrintDetails } from "../../lib/constants";
 import { useShortcutNew } from "../../lib/shortcuts";
@@ -60,6 +62,7 @@ interface StatementEntry {
 }
 
 export function CustomersView() {
+  const amountsHidden = useAmountsHidden();
   const navigate = useNavigate();
   const {
     company,
@@ -98,7 +101,7 @@ export function CustomersView() {
 
   const handleGenerateAgingLetter = (customer: Customer, balance: number, agingDays: number) => {
     const refNo = getNextLetterRefNo(officialLetters, "am", todayISO());
-    const formattedBal = formatCurrency(balance);
+    const formattedBal = formatExactCurrency(balance);
     const agingPhrase = agingDays > 0 ? `ከ${agingDays} ቀናት በፊት ጀምሮ ያለ` : "ያልተከፈለ";
 
     const bodyAm = `ድርጅታችን ከዚህ ቀደም ባቀረበልዎ የኮንክሪት ብሎኬት (HCB) ሽያጭ መሠረት፣ በሂሳብ መዝገባችን ላይ የደረሰውን ያልተከፈለ ቀሪ ሂሳብ ስናጣራ በአጠቃላይ ${formattedBal} (${agingPhrase}) ቀሪ እዳ እንዳለብዎት ያሳያል።
@@ -514,7 +517,7 @@ export function CustomersView() {
       statementEntries,
       unpaidSales: found.unpaidSales,
     };
-  }, [ledgerCust, enrichedCustomers, hcbTypes]);
+  }, [ledgerCust, enrichedCustomers, hcbTypes, amountsHidden]);
 
   const buildCustomerStatementText = (item: (typeof enrichedCustomers)[number]) => {
     const blockTypeLines =
@@ -535,7 +538,7 @@ export function CustomersView() {
       `----------------------------------------`,
       `Unpaid HCB Types (Total: ${formatNumber(item.unpaidBlocksSummary.totalBlocks)} pcs):`,
       ...blockTypeLines,
-      `Total Balance Due: ${formatCurrency(item.stats.balance)}`,
+      `Total Balance Due: ${formatExactCurrency(item.stats.balance)}`,
       companyPhone ? `Tel: ${companyPhone}` : null,
     ].filter(Boolean) as string[];
     return lines.join("\n");
@@ -1540,7 +1543,7 @@ export function CustomersView() {
                         : "text-emerald-700"
                     }`}
                   >
-                    {formatCurrency(activeLedgerData.stats.balance)}
+                    {formatExactCurrency(activeLedgerData.stats.balance)}
                   </p>
                   <p className="text-[10px] text-slate-600 tabular-nums mt-0.5">
                     {activeLedgerData.unpaidInvoicesCount > 0
@@ -1669,7 +1672,7 @@ export function CustomersView() {
                                       {formatNumber(itQty)}
                                     </td>
                                     <td className={`p-2.5 text-right tabular-nums font-bold ${subBorder}`}>
-                                      {formatCurrency(itTotal)}
+                                      {formatExactCurrency(itTotal)}
                                     </td>
                                     {idx === 0 && (
                                       <>
@@ -1679,7 +1682,7 @@ export function CustomersView() {
                                             isMulti ? "align-top" : ""
                                           }`}
                                         >
-                                          {formatCurrency(sum.paid)}
+                                          {formatExactCurrency(sum.paid)}
                                         </td>
                                         <td
                                           rowSpan={rows.length}
@@ -1687,7 +1690,7 @@ export function CustomersView() {
                                             isMulti ? "align-top" : ""
                                           }`}
                                         >
-                                          {formatCurrency(sum.balance)}
+                                          {formatExactCurrency(sum.balance)}
                                         </td>
                                       </>
                                     )}
@@ -1704,12 +1707,12 @@ export function CustomersView() {
                             Total Unpaid:
                           </td>
                           <td className="p-2.5 text-right tabular-nums">
-                            {formatCurrency(
+                            {formatExactCurrency(
                               activeLedgerData.unpaidSales.reduce((acc, s) => acc + (Number(s.total_price) || 0), 0)
                             )}
                           </td>
                           <td className="p-2.5 text-right tabular-nums text-emerald-600">
-                            {formatCurrency(
+                            {formatExactCurrency(
                               activeLedgerData.unpaidSales.reduce(
                                 (acc, s) => acc + getSalePaymentSummary(s.id).paid,
                                 0
@@ -1717,7 +1720,7 @@ export function CustomersView() {
                             )}
                           </td>
                           <td className="p-2.5 text-right tabular-nums font-black text-red-600">
-                            {formatCurrency(
+                            {formatExactCurrency(
                               activeLedgerData.unpaidSales.reduce(
                                 (acc, s) => acc + getSalePaymentSummary(s.id).balance,
                                 0

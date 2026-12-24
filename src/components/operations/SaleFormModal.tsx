@@ -1014,12 +1014,10 @@ export function SaleFormModal({
                 checked={formData.with_vat}
                 onChange={(e) => {
                   const checked = e.target.checked;
-                  const autoFs = checked ? formData.fs_no.trim() || suggestedFsNo : formData.fs_no;
                   setFormData({
                     ...formData,
                     with_vat: checked,
-                    fs_no: autoFs,
-                    has_tax_attachment: checked ? Boolean(autoFs.trim()) : false,
+                    has_tax_attachment: checked ? formData.has_tax_attachment : false,
                     with_wht: checked ? formData.with_wht : false,
                   });
                 }}
@@ -1032,42 +1030,66 @@ export function SaleFormModal({
             </label>
 
             {formData.with_vat && (
-              <div className="space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <label className="app-label mb-0">FS No (Tax Ledger Attachment)</label>
-                  <button
-                    type="button"
-                    onClick={() =>
+              <div className="space-y-2">
+                <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-border bg-slate-50 dark:bg-slate-800/40 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={formData.has_tax_attachment}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
                       setFormData({
                         ...formData,
-                        fs_no: suggestedFsNo,
-                        has_tax_attachment: true,
-                      })
-                    }
-                    className="text-[10px] font-bold text-slate-700 underline hover:text-slate-950 cursor-pointer"
-                  >
-                    Use Next ({suggestedFsNo})
-                  </button>
-                </div>
-                <input
-                  type="text"
-                  placeholder="e.g. FS-000001"
-                  value={formData.fs_no}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setFormData({
-                      ...formData,
-                      fs_no: val,
-                      has_tax_attachment: Boolean(val.trim()),
-                    });
-                  }}
-                  className="app-input font-mono font-bold"
-                />
-                <p className="text-[11px] text-muted-foreground">
-                  {formData.fs_no.trim()
-                    ? `Posts to Tax Ledger with FS No ${formData.fs_no.trim()}`
-                    : "Leave empty for sales register only (no tax ledger post)"}
-                </p>
+                        has_tax_attachment: checked,
+                        fs_no: checked ? formData.fs_no.trim() || suggestedFsNo : "",
+                      });
+                    }}
+                    className="h-4 w-4 rounded border-border text-primary focus:ring-primary cursor-pointer"
+                  />
+                  <span className="font-bold text-foreground">FS No (Tax Ledger Attachment)</span>
+                  <span className="text-[11px] text-muted-foreground ml-auto">
+                    {formData.has_tax_attachment ? "Posts to Tax Ledger" : "No attachment"}
+                  </span>
+                </label>
+
+                {formData.has_tax_attachment && (
+                  <div className="space-y-1 pl-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="app-label mb-0">FS No #</label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData({
+                            ...formData,
+                            fs_no: suggestedFsNo,
+                            has_tax_attachment: true,
+                          })
+                        }
+                        className="text-[10px] font-bold text-slate-700 underline hover:text-slate-950 cursor-pointer"
+                      >
+                        Use Next ({suggestedFsNo})
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      placeholder="e.g. FS-000001"
+                      value={formData.fs_no}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setFormData({
+                          ...formData,
+                          fs_no: val,
+                          has_tax_attachment: Boolean(val.trim()),
+                        });
+                      }}
+                      className="app-input font-mono font-bold"
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      {formData.fs_no.trim()
+                        ? `Posts to Tax Ledger with FS No ${formData.fs_no.trim()}`
+                        : "Enter an FS No to post to the Tax Ledger"}
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 

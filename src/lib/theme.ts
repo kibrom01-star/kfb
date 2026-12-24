@@ -1,5 +1,5 @@
 export type AppTheme = "sunset" | "obsidian";
-export type DesktopTheme = "slate" | "black";
+export type DesktopTheme = "black";
 export type DeviceThemeProfile = "desktop" | "mobile";
 
 export const DESKTOP_THEME_KEY = "app_theme_desktop_v1";
@@ -43,14 +43,8 @@ export const DESKTOP_THEME_OPTIONS: {
   {
     id: "black",
     label: "Pure Black",
-    desc: "Default — Full black (#000000), white text",
+    desc: "Full black background (#000000), white text",
     swatch: "#000000",
-  },
-  {
-    id: "slate",
-    label: "Slate Daylight",
-    desc: "Deep slate background, white text",
-    swatch: "linear-gradient(135deg, #334155 0%, #162032 100%)",
   },
 ];
 
@@ -59,22 +53,16 @@ export function isAppTheme(value: unknown): value is AppTheme {
 }
 
 export function isDesktopTheme(value: unknown): value is DesktopTheme {
-  return value === "slate" || value === "black";
+  return value === "black";
 }
 
 export function getStoredDesktopTheme(): DesktopTheme {
-  try {
-    const saved = localStorage.getItem(DESKTOP_THEME_KEY);
-    if (isDesktopTheme(saved)) return saved;
-  } catch {
-    // ignore storage access issues
-  }
   return "black";
 }
 
-export function saveDesktopTheme(theme: DesktopTheme): void {
+export function saveDesktopTheme(_theme: DesktopTheme): void {
   try {
-    localStorage.setItem(DESKTOP_THEME_KEY, theme);
+    localStorage.setItem(DESKTOP_THEME_KEY, "black");
   } catch {
     // ignore storage access issues
   }
@@ -85,7 +73,7 @@ export function saveDesktopTheme(theme: DesktopTheme): void {
 
   if (typeof window !== "undefined") {
     window.dispatchEvent(
-      new CustomEvent(APP_THEME_CHANGE_EVENT, { detail: { profile: "desktop", theme } })
+      new CustomEvent(APP_THEME_CHANGE_EVENT, { detail: { profile: "desktop", theme: "black" } })
     );
   }
 }
@@ -141,13 +129,7 @@ export function applyAppTheme(theme: AppTheme): void {
   if (metaTheme) {
     metaTheme.setAttribute(
       "content",
-      isDesktop
-        ? desktopTheme === "black"
-          ? "#000000"
-          : "#1e293b"
-        : resolvedDark
-        ? "#060c18"
-        : "#000000"
+      isDesktop ? "#000000" : resolvedDark ? "#060c18" : "#000000"
     );
   }
 }

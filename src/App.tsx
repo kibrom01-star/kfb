@@ -19,6 +19,7 @@ import {
   getCurrentDeviceProfile,
   getStoredDeviceTheme,
 } from "./lib/theme";
+import { useAmountsHidden } from "./lib/format";
 
 // Eagerly load core dashboard view
 import { Dashboard } from "./components/dashboard/Dashboard";
@@ -77,6 +78,11 @@ const SettingsView = lazyWithRetry(() => import("./components/settings/SettingsV
 
 function AppContent() {
   const { isDataLoaded } = useData();
+  const amountsHidden = useAmountsHidden();
+
+  React.useEffect(() => {
+    document.documentElement.setAttribute("data-hide-amounts", String(amountsHidden));
+  }, [amountsHidden]);
 
   React.useEffect(() => {
     const syncModalLock = () => {

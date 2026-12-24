@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -29,7 +29,11 @@ import { ETHIOPIAN_MONTHS, formatEthiopianDate, toEthiopianDate } from "../../li
 import { getEthiopianTaxPeriodRange } from "../../lib/taxLedger";
 import { compareByDate } from "../../lib/dateSort";
 import { isBankPaymentMethod, isCashPaymentMethod } from "../../lib/bankAccounts";
-import { DashboardCharts } from "./DashboardCharts";
+import { DESKTOP_MEDIA_QUERY } from "../../lib/theme";
+import { desktopBridge } from "../../lib/desktopBridge";
+const DashboardCharts = lazy(() =>
+  import("./DashboardCharts").then((m) => ({ default: m.DashboardCharts }))
+);
 import { DashboardDispatchModal } from "./DashboardDispatchModal";
 import { DeliveryInvoiceModal, type DeliveryInvoiceData } from "../operations/DeliveryInvoiceModal";
 import { ProductionFormModal } from "../operations/ProductionFormModal";
@@ -67,6 +71,25 @@ export function Dashboard() {
   const [paymentInitialCustomer, setPaymentInitialCustomer] = useState<Customer | null>(null);
   const [paymentInitialSale, setPaymentInitialSale] = useState<SaleRecord | null>(null);
   const [activeInvoice, setActiveInvoice] = useState<DeliveryInvoiceData | null>(null);
+  const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(() => {
+    if (desktopBridge.isDesktop()) return true;
+    return typeof window !== "undefined" && window.matchMedia
+      ? window.matchMedia(DESKTOP_MEDIA_QUERY).matches
+      : false;
+  });
+
+  useEffect(() => {
+    if (desktopBridge.isDesktop()) {
+      setIsDesktopViewport(true);
+      return;
+    }
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia(DESKTOP_MEDIA_QUERY);
+    const onChange = (e: MediaQueryListEvent) => setIsDesktopViewport(e.matches);
+    setIsDesktopViewport(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   const openQuickPayment = (cust?: Customer | null, sale?: SaleRecord | null) => {
     setPaymentInitialCustomer(cust || null);
@@ -550,15 +573,19 @@ export function Dashboard() {
         </button>
       </div>
 
-      {/* Interactive Production & Profit Trend Charts */}
-      <DashboardCharts
-        data={sevenDayTrend}
-        productions={productions}
-        sales={sales}
-        expenses={expenses}
-        labourPayments={labourPayments}
-        hcbTypes={hcbTypes}
-      />
+      {/* Interactive Production & Profit Trend Charts (mobile/tablet only — never loaded on desktop) */}
+      {!isDesktopViewport && (
+        <Suspense fallback={null}>
+          <DashboardCharts
+            data={sevenDayTrend}
+            productions={productions}
+            sales={sales}
+            expenses={expenses}
+            labourPayments={labourPayments}
+            hcbTypes={hcbTypes}
+          />
+        </Suspense>
+      )}
 
       {/* Recent Sales Activity (Responsive: Card list on mobile, Data table on desktop) */}
       <section className="app-card p-4 sm:p-5 space-y-3.5">

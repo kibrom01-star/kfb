@@ -9,9 +9,9 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "desktop:build": "vite build && dotnet build App.Desktop/App.Desktop.csproj -c Release",
-    "desktop:run": "vite build && dotnet run --project App.Desktop/App.Desktop.csproj",
-    "desktop:publish": "vite build && dotnet publish App.Desktop/App.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false",
+    "desktop:build": "vite build --mode desktop && dotnet build App.Desktop/App.Desktop.csproj -c Release",
+    "desktop:run": "vite build --mode desktop && dotnet run --project App.Desktop/App.Desktop.csproj",
+    "desktop:publish": "vite build --mode desktop && dotnet publish App.Desktop/App.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false",
     "installer:build": "npm run desktop:publish && makensis installer/Desktop-Setup.nsi"
   },
   "dependencies": {

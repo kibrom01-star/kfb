@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useData } from "../../context/DataContext";
 import type { ProformaInvoice } from "../../types";
 import {
-  formatCurrency,
+  formatExactCurrency as formatCurrency,
   formatNumber,
   formatDateWithDay,
   formatGregorianDateWithDay,
@@ -69,9 +69,6 @@ export function ProformaInvoiceModal({ data, onClose }: ProformaInvoiceModalProp
     tin: companyTin,
   } = getCompanyPrintDetails(company);
 
-  const companyNameAm = company?.company_name_am?.trim() || "";
-  const displayCompanyNameAm = companyNameAm || companyName;
-
   useEffect(() => {
     document.body.classList.add("modal-print-active");
     return () => {
@@ -100,18 +97,9 @@ export function ProformaInvoiceModal({ data, onClose }: ProformaInvoiceModalProp
   const handleCopyText = () => {
     const lines = [
       `${companyName.toUpperCase()} — PROFORMA INVOICE #${data.proforma_no}`,
-      isAm && companyNameAm ? companyNameAm : null,
-      isAm
-        ? `Tel: ${companyPhone} · ${companyAddress}\nስልክ: ${companyPhone} · ${companyAddress}`
-        : `Tel: ${companyPhone} · ${companyAddress}`,
-      companyTin
-        ? isAm
-          ? `TIN: ${companyTin} | የግብር ከፋይ መለያ: ${companyTin}`
-          : `TIN: ${companyTin}`
-        : null,
-      isAm
-        ? `Date: ${formatGregorianDateWithDay(data.date)} / የኢት. ቀን: ${formatDateWithDay(data.date)}`
-        : `Date: ${formatGregorianDateWithDay(data.date)} (EC: ${formatDateWithDay(data.date)})`,
+      `Tel: ${companyPhone} · ${companyAddress}`,
+      companyTin ? `TIN: ${companyTin}` : null,
+      `Date: ${formatGregorianDateWithDay(data.date)} (EC: ${formatDateWithDay(data.date)})`,
       isAm
         ? `Customer / ደንበኛ: ${data.customer_name}${data.customer_phone ? ` (${data.customer_phone})` : ""}`
         : `Customer: ${data.customer_name}${data.customer_phone ? ` (${data.customer_phone})` : ""}`,
@@ -147,7 +135,7 @@ export function ProformaInvoiceModal({ data, onClose }: ProformaInvoiceModalProp
         : `Total Amount (Incl. 15% VAT): ${formatCurrency(data.grand_total_inc_vat)}`,
       transportTextEn
         ? isAm && transportTextAm
-          ? `Transport Terms: ${transportTextEn}\nየትራንስፖርት ሁኔታ: ${transportTextAm}`
+          ? `Transport Terms: ${transportTextAm}`
           : `Transport Terms: ${transportTextEn}`
         : null,
       data.payment_method
@@ -279,35 +267,13 @@ export function ProformaInvoiceModal({ data, onClose }: ProformaInvoiceModalProp
                 <h1 className="text-2xl sm:text-3xl font-black text-slate-950 uppercase tracking-tight font-serif">
                   {companyName}
                 </h1>
-                {isAm && companyNameAm && companyNameAm !== companyName && (
-                  <p
-                    className="font-black text-slate-900"
-                    style={{ fontSize: `${Math.max(amFontSize + 5, 17)}px`, lineHeight: 1.25 }}
-                  >
-                    {companyNameAm}
-                  </p>
-                )}
-                <div className="pt-0.5">
-                  <p className="text-slate-900 font-sans font-bold" style={enStyle}>
-                    Tel: {companyPhone} · {companyAddress}
-                  </p>
-                  {isAm && (
-                    <p className="text-slate-800 font-sans font-semibold" style={amStyle}>
-                      ስልክ: {companyPhone} · {companyAddress}
-                    </p>
-                  )}
-                </div>
+                <p className="text-slate-900 font-sans font-bold pt-0.5" style={enStyle}>
+                  Tel: {companyPhone} · {companyAddress}
+                </p>
                 {companyTin && (
-                  <div>
-                    <p className="text-slate-950 font-mono font-black tracking-wide" style={enStyle}>
-                      TIN: {companyTin}
-                    </p>
-                    {isAm && (
-                      <p className="text-slate-800 font-sans font-bold" style={amStyle}>
-                        የግብር ከፋይ መለያ (TIN): {companyTin}
-                      </p>
-                    )}
-                  </div>
+                  <p className="text-slate-950 font-mono font-black tracking-wide" style={enStyle}>
+                    TIN: {companyTin}
+                  </p>
                 )}
               </div>
 
@@ -357,40 +323,46 @@ export function ProformaInvoiceModal({ data, onClose }: ProformaInvoiceModalProp
                   {data.customer_name}
                 </p>
                 {data.customer_phone && (
-                  <div>
-                    <p className="text-slate-900 font-bold font-mono" style={enStyle}>
-                      Tel: {data.customer_phone}
-                    </p>
+                  <p className="text-slate-900 font-bold" style={enStyle}>
+                    <span>Tel</span>
                     {isAm && (
-                      <p className="text-slate-700 font-semibold" style={amStyle}>
-                        ስልክ: {data.customer_phone}
-                      </p>
+                      <>
+                        {" "}
+                        <span className="text-slate-600 font-semibold" style={amStyle}>
+                          (ስልክ)
+                        </span>
+                      </>
                     )}
-                  </div>
+                    : <span className="font-mono">{data.customer_phone}</span>
+                  </p>
                 )}
                 {data.customer_tin && (
-                  <div>
-                    <p className="text-slate-900 font-bold font-mono" style={enStyle}>
-                      TIN: {data.customer_tin}
-                    </p>
+                  <p className="text-slate-900 font-bold" style={enStyle}>
+                    <span>TIN</span>
                     {isAm && (
-                      <p className="text-slate-700 font-semibold" style={amStyle}>
-                        የግብር ከፋይ መለያ (TIN): {data.customer_tin}
-                      </p>
+                      <>
+                        {" "}
+                        <span className="text-slate-600 font-semibold" style={amStyle}>
+                          (የግብር ከፋይ መለያ)
+                        </span>
+                      </>
                     )}
-                  </div>
+                    : <span className="font-mono">{data.customer_tin}</span>
+                  </p>
                 )}
                 {data.delivery_location && (
-                  <div className="pt-0.5">
-                    <p className="text-slate-900 font-semibold" style={enStyle}>
-                      <span className="font-bold">Delivery Site:</span> {data.delivery_location}
-                    </p>
+                  <p className="text-slate-900 font-semibold pt-0.5" style={enStyle}>
+                    <span className="font-bold">Delivery Site</span>
                     {isAm && (
-                      <p className="text-slate-700 font-semibold" style={amStyle}>
-                        <span className="font-bold">የመረከቢያ ቦታ:</span> {data.delivery_location}
-                      </p>
+                      <>
+                        {" "}
+                        <span className="text-slate-600 font-semibold" style={amStyle}>
+                          (የመረከቢያ ቦታ)
+                        </span>
+                      </>
                     )}
-                  </div>
+                    : {data.delivery_location}
+                  </p>
                 )}
               </div>
 
@@ -408,15 +380,9 @@ export function ProformaInvoiceModal({ data, onClose }: ProformaInvoiceModalProp
                 <p className="font-bold text-slate-950" style={enStyle}>
                   {formatGregorianDateWithDay(data.date)}
                 </p>
-                {isAm ? (
-                  <p className="text-slate-800 font-semibold" style={amStyle}>
-                    የኢት. ቀን: {formatDateWithDay(data.date)}
-                  </p>
-                ) : (
-                  <p className="text-slate-800 font-semibold" style={amStyle}>
-                    EC: {formatDateWithDay(data.date)}
-                  </p>
-                )}
+                <p className="text-slate-800 font-semibold" style={amStyle}>
+                  EC: {formatDateWithDay(data.date)}
+                </p>
               </div>
             </div>
 
@@ -620,16 +586,14 @@ export function ProformaInvoiceModal({ data, onClose }: ProformaInvoiceModalProp
             {(transportTextEn || data.payment_method || data.account_number || data.payment_terms || data.notes) && (
               <div className="p-3 border border-slate-900 bg-transparent space-y-2">
                 {transportTextEn && (
-                  <div>
-                    <div style={enStyle}>
-                      <span className="font-bold text-slate-950">Transport Terms: </span>
+                  <div style={enStyle}>
+                    <span className="font-bold text-slate-950">Transport Terms: </span>
+                    {isAm && transportTextAm ? (
+                      <span className="text-slate-900 font-medium" style={amStyle}>
+                        {transportTextAm}
+                      </span>
+                    ) : (
                       <span className="text-slate-900 font-medium">{transportTextEn}</span>
-                    </div>
-                    {isAm && transportTextAm && (
-                      <div style={amStyle}>
-                        <span className="font-bold text-slate-800">የትራንስፖርት ሁኔታ: </span>
-                        <span className="text-slate-800 font-medium">{transportTextAm}</span>
-                      </div>
                     )}
                   </div>
                 )}
@@ -648,31 +612,32 @@ export function ProformaInvoiceModal({ data, onClose }: ProformaInvoiceModalProp
                   </div>
                 )}
                 {data.account_number && (
-                  <div>
-                    <div style={enStyle}>
-                      <span className="font-bold text-slate-950">Account Number: </span>
-                      <span className="text-slate-950 font-mono font-bold">{data.account_number}</span>
-                    </div>
+                  <div style={enStyle}>
+                    <span className="font-bold text-slate-950">Account Number</span>
                     {isAm && (
-                      <div style={amStyle}>
-                        <span className="font-bold text-slate-800">የባንክ ሂሳብ ቁጥር: </span>
-                        <span className="text-slate-900 font-mono font-bold">{data.account_number}</span>
-                      </div>
+                      <>
+                        {" "}
+                        <span className="font-semibold text-slate-600" style={amStyle}>
+                          (የባንክ ሂሳብ ቁጥር)
+                        </span>
+                      </>
                     )}
+                    :{" "}
+                    <span className="text-slate-950 font-mono font-bold">{data.account_number}</span>
                   </div>
                 )}
                 {data.payment_terms && (
-                  <div>
-                    <div style={enStyle}>
-                      <span className="font-bold text-slate-950">Payment Terms: </span>
-                      <span className="text-slate-900">{data.payment_terms}</span>
-                    </div>
+                  <div style={enStyle}>
+                    <span className="font-bold text-slate-950">Payment Terms</span>
                     {isAm && (
-                      <div style={amStyle}>
-                        <span className="font-bold text-slate-800">የክፍያ ሁኔታ: </span>
-                        <span className="text-slate-800">{data.payment_terms}</span>
-                      </div>
+                      <>
+                        {" "}
+                        <span className="font-semibold text-slate-600" style={amStyle}>
+                          (የክፍያ ሁኔታ)
+                        </span>
+                      </>
                     )}
+                    : <span className="text-slate-900">{data.payment_terms}</span>
                   </div>
                 )}
                 {data.notes && (
@@ -701,7 +666,7 @@ export function ProformaInvoiceModal({ data, onClose }: ProformaInvoiceModalProp
                 </p>
                 {isAm && (
                   <p className="font-bold text-slate-800 mt-0.5" style={amStyle}>
-                    ያዘጋጀው ({displayCompanyNameAm})
+                    ያዘጋጀው
                   </p>
                 )}
                 <div className="h-9 border-b border-dashed border-slate-600 w-full mt-2" />

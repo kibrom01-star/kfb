@@ -11,7 +11,7 @@ import {
   UNASSIGNED_TRANSFER_BANK_ID,
 } from "../../lib/bankAccounts";
 import { buildBankStatementReport } from "../../lib/bankStatement";
-import { formatCurrency } from "../../lib/format";
+import { formatCurrency, useAmountsHidden } from "../../lib/format";
 
 interface PaymentMethodSelectProps {
   value: string;
@@ -42,6 +42,7 @@ export function PaymentMethodSelect({
   paymentAmount,
   depositAmount,
 }: PaymentMethodSelectProps) {
+  const amountsHidden = useAmountsHidden();
   const {
     company,
     payments = [],
@@ -117,7 +118,7 @@ export function PaymentMethodSelect({
             : baseLabel,
         };
       }),
-    [bankAccounts, bankBalanceMap, showBalance, company?.currency]
+    [bankAccounts, bankBalanceMap, showBalance, company?.currency, amountsHidden]
   );
 
   const trimmedVal = String(value || "").trim();

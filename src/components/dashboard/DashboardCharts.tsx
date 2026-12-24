@@ -4,7 +4,9 @@ import {
   formatNumber,
   getSaleNetRevenue,
   inRange,
+  isAmountsMasked,
   isoDate,
+  MASKED_AMOUNT_PLACEHOLDER,
 } from "../../lib/format";
 import type {
   ExpenseRecord,
@@ -754,7 +756,7 @@ function ProfitTrendSvg({
                 className="fill-slate-500 dark:fill-slate-400"
                 fontFamily="IBM Plex Mono, monospace"
               >
-                {formatCompactMoney(maxMoney * t)}
+                {isAmountsMasked() ? MASKED_AMOUNT_PLACEHOLDER : formatCompactMoney(maxMoney * t)}
               </text>
             </g>
           );

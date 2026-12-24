@@ -5,10 +5,11 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
   const pkgPath = path.resolve(__dirname, 'package.json');
   const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
   const appVersion = String(pkg.version || '4.26').replace(/^v/i, '');
+  const isDesktopBuild = mode === 'desktop';
 
   return {
     base: '/',
@@ -33,11 +34,41 @@ export default defineConfig(() => {
           return null;
         },
       },
+      ...(isDesktopBuild
+        ? [
+            {
+              name: 'desktop-pwa-noop',
+              enforce: 'pre' as const,
+              resolveId(id: string) {
+                if (id === 'virtual:pwa-register/react') {
+                  return '\0desktop-pwa-register-noop';
+                }
+                return null;
+              },
+              load(id: string) {
+                if (id === '\0desktop-pwa-register-noop') {
+                  return `
+export function useRegisterSW() {
+  return {
+    needRefresh: [false, () => {}],
+    offlineReady: [false, () => {}],
+    updateServiceWorker: async () => {},
+  };
+}
+`;
+                }
+                return null;
+              },
+            },
+          ]
+        : []),
       react(),
       tailwindcss(),
-      VitePWA({
-        registerType: 'prompt',
-        includeAssets: [],
+      ...(!isDesktopBuild
+        ? [
+            VitePWA({
+              registerType: 'prompt',
+              includeAssets: [],
         manifest: {
           id: 'com.blockmanufacturing.app',
           name: 'Block Manufacturing',
@@ -112,7 +143,9 @@ export default defineConfig(() => {
           enabled: false,
           type: 'module',
         },
-      }),
+            }),
+          ]
+        : []),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

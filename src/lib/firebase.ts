@@ -5,6 +5,7 @@ import {
   getDocFromServer,
   getFirestore,
   initializeFirestore,
+  memoryLocalCache,
   persistentLocalCache,
   persistentMultipleTabManager,
   type Firestore,
@@ -16,19 +17,26 @@ const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 function createFirestoreWithOfflineCache(): Firestore {
   const dbId = firebaseConfig.firestoreDatabaseId;
   if (typeof window !== "undefined") {
+    let localCache: ReturnType<typeof persistentLocalCache> | ReturnType<typeof memoryLocalCache>;
+    try {
+      localCache = persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      });
+    } catch {
+      localCache = memoryLocalCache();
+    }
     try {
       return initializeFirestore(
         app,
         {
-          localCache: persistentLocalCache({
-            tabManager: persistentMultipleTabManager(),
-          }),
+          localCache,
           ignoreUndefinedProperties: true,
+          experimentalAutoDetectLongPolling: true,
         },
         dbId
       );
     } catch {
-      // Already initialized (e.g., hot reload) or IndexedDB unavailable in private browsing
+      // Already initialized (e.g., hot reload)
       return getFirestore(app, dbId);
     }
   }
@@ -112,8 +120,17 @@ export async function testConnection(): Promise<boolean> {
     return true;
   } catch (error) {
     if (error instanceof Error && error.message.includes("the client is offline")) {
-      console.error("Please check your Firebase configuration.");
-      return false;
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      try {
+        await getDocFromServer(doc(db, "test", "connection"));
+        return true;
+      } catch (retryError) {
+        if (retryError instanceof Error && retryError.message.includes("the client is offline")) {
+          console.error("Please check your Firebase configuration.");
+          return false;
+        }
+        return true;
+      }
     }
     // Permission denied or missing document still confirms reachability to Firestore server
     return true;

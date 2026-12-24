@@ -1401,17 +1401,17 @@ export function SettingsView() {
       </div>
       )}
 
-      {/* Desktop Appearance — Pure Black (#000000) Default Theme */}
+      {/* Desktop Appearance — Pure Black (#000000) Only */}
       <div className="hidden md:block app-card p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-3">
           <div>
             <h3 className="text-base font-bold text-foreground">Desktop Appearance</h3>
             <p className="text-xs text-muted-foreground">
-              Pure Black (#000000) with white text is the default desktop theme. You can switch to Slate Daylight anytime.
+              Pure Black (#000000) with white text is used across the desktop application.
             </p>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3 max-w-xl">
+        <div className="grid grid-cols-1 gap-3 max-w-sm">
           {DESKTOP_THEME_OPTIONS.map((opt) => {
             const active = desktopTheme === opt.id;
             return (

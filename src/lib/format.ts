@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { notifySuccess } from "./notify";
@@ -11,6 +12,82 @@ export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
 }
 
+export const HIDE_AMOUNTS_STORAGE_KEY = "app_hide_amounts_v1";
+export const MASKED_AMOUNT_PLACEHOLDER = "•••••";
+
+const amountsHiddenListeners = new Set<() => void>();
+
+function readInitialAmountsHidden(): boolean {
+  try {
+    return typeof window !== "undefined" && localStorage.getItem(HIDE_AMOUNTS_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+let amountsHiddenState = readInitialAmountsHidden();
+let isPrintingMedia = false;
+
+function notifyAmountsHiddenListeners() {
+  amountsHiddenListeners.forEach((listener) => listener());
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeprint", () => {
+    if (!isPrintingMedia) {
+      isPrintingMedia = true;
+      notifyAmountsHiddenListeners();
+    }
+  });
+  window.addEventListener("afterprint", () => {
+    if (isPrintingMedia) {
+      isPrintingMedia = false;
+      notifyAmountsHiddenListeners();
+    }
+  });
+}
+
+export function getAmountsHidden(): boolean {
+  return amountsHiddenState;
+}
+
+export function isAmountsMasked(): boolean {
+  return amountsHiddenState && !isPrintingMedia;
+}
+
+export function setAmountsHidden(hidden: boolean): void {
+  if (amountsHiddenState === hidden) return;
+  amountsHiddenState = hidden;
+  try {
+    localStorage.setItem(HIDE_AMOUNTS_STORAGE_KEY, String(hidden));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+  if (typeof document !== "undefined") {
+    document.documentElement.setAttribute("data-hide-amounts", String(hidden));
+  }
+  notifyAmountsHiddenListeners();
+}
+
+export function toggleAmountsHidden(): void {
+  setAmountsHidden(!amountsHiddenState);
+}
+
+export function subscribeAmountsHidden(listener: () => void): () => void {
+  amountsHiddenListeners.add(listener);
+  return () => {
+    amountsHiddenListeners.delete(listener);
+  };
+}
+
+export function useAmountsHidden(): boolean {
+  return useSyncExternalStore(
+    subscribeAmountsHidden,
+    getAmountsHidden,
+    () => false
+  );
+}
+
 export async function copyReceiptText(message: string, toastMessage = "Receipt text copied to clipboard.") {
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -22,14 +99,32 @@ export async function copyReceiptText(message: string, toastMessage = "Receipt t
   notifySuccess(toastMessage);
 }
 
-export function formatCurrency(amount: number | string | undefined | null, currency = "Br"): string {
-  const val = Number(amount) || 0;
+export interface FormatCurrencyOptions {
+  unmasked?: boolean;
+}
+
+export function formatCurrency(
+  amount: number | string | undefined | null,
+  currency = "Br",
+  options?: FormatCurrencyOptions
+): string {
   const displayCurrency = !currency || currency === "ETB" ? "Br" : currency;
+  if (!options?.unmasked && !isPrintingMedia && amountsHiddenState) {
+    return `${displayCurrency} ${MASKED_AMOUNT_PLACEHOLDER}`;
+  }
+  const val = Number(amount) || 0;
   const hasDecimals = Math.abs(val - Math.round(val)) > 0.005;
   return `${displayCurrency} ${val.toLocaleString("en-US", {
     minimumFractionDigits: hasDecimals ? 2 : 0,
     maximumFractionDigits: 2,
   })}`;
+}
+
+export function formatExactCurrency(
+  amount: number | string | undefined | null,
+  currency = "Br"
+): string {
+  return formatCurrency(amount, currency, { unmasked: true });
 }
 
 export interface SaleTaxBreakdown {

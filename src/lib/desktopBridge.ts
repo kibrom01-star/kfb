@@ -138,6 +138,19 @@ class DesktopBridge {
   }
 
   /**
+   * Load a single page of records from an allowlisted SQLite table
+   */
+  public async getTablePage<T = unknown>(table: string, limit = 100, offset = 0) {
+    return this.sendCommand<{
+      table: string;
+      rows: T[];
+      total: number;
+      limit: number;
+      offset: number;
+    }>("db_get_table", { table, limit, offset });
+  }
+
+  /**
    * Save all data to SQLite database in a single transaction
    */
   public async saveAllData(data: Record<string, unknown>) {

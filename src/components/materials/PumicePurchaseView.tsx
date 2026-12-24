@@ -13,6 +13,7 @@ import { PaymentMethodSelect } from "../common/PaymentMethodSelect";
 import { getDefaultBankPaymentMethod } from "../../lib/bankAccounts";
 import {
   formatCurrency,
+  formatExactCurrency,
   formatNumber,
   formatDateWithDay,
   formatShortDateWithDay,
@@ -580,9 +581,9 @@ export function PumicePurchaseView() {
       `Vendor: ${v.vendor_name}`,
       v.places.length > 0 ? `Material Places: ${v.places.join(", ")}` : null,
       `Total Deliveries: ${formatVendorQty(v)} (${v.purchasesCount} records)`,
-      `Total Purchase Value: ${formatCurrency(v.totalAmount)}`,
-      `Total Paid: ${formatCurrency(v.paidAmount)}`,
-      `Balance Due: ${formatCurrency(v.balance)}`,
+      `Total Purchase Value: ${formatExactCurrency(v.totalAmount)}`,
+      `Total Paid: ${formatExactCurrency(v.paidAmount)}`,
+      `Balance Due: ${formatExactCurrency(v.balance)}`,
       `Date: ${formatDateWithDay(todayISO())}`,
       `Tel: ${companyPhone}`,
     ]
@@ -2242,19 +2243,19 @@ export function PumicePurchaseView() {
                   <div className="p-2.5 rounded border border-slate-400 bg-white">
                     <p className="text-[10px] font-bold text-slate-600">Total Purchase</p>
                     <p className="text-xs font-black text-slate-950 tabular-nums mt-0.5">
-                      {formatCurrency(activeLedgerVendor.summary.totalAmount)}
+                      {formatExactCurrency(activeLedgerVendor.summary.totalAmount)}
                     </p>
                   </div>
                   <div className="p-2.5 rounded border border-slate-400 bg-white">
                     <p className="text-[10px] font-bold text-slate-600">Total Paid</p>
                     <p className="text-xs font-black text-emerald-700 tabular-nums mt-0.5">
-                      {formatCurrency(activeLedgerVendor.summary.paidAmount)}
+                      {formatExactCurrency(activeLedgerVendor.summary.paidAmount)}
                     </p>
                   </div>
                   <div className="p-2.5 rounded border border-slate-400 bg-white">
                     <p className="text-[10px] font-bold text-slate-600">Balance Due</p>
                     <p className="text-xs font-black text-rose-700 tabular-nums mt-0.5">
-                      {formatCurrency(activeLedgerVendor.summary.balance)}
+                      {formatExactCurrency(activeLedgerVendor.summary.balance)}
                     </p>
                   </div>
                 </div>
@@ -2324,13 +2325,13 @@ export function PumicePurchaseView() {
                                   {Number(p.quantity_trucks) === 1 ? "Trip" : "Trips"}
                                 </td>
                                 <td className="p-2 text-right font-bold tabular-nums">
-                                  {formatCurrency(p.total_price)}
+                                  {formatExactCurrency(p.total_price)}
                                 </td>
                                 <td className="p-2 text-right text-emerald-600 font-bold tabular-nums">
-                                  {formatCurrency(info.paid)}
+                                  {formatExactCurrency(info.paid)}
                                 </td>
                                 <td className="p-2 text-right text-rose-600 font-bold tabular-nums">
-                                  {formatCurrency(info.balance)}
+                                  {formatExactCurrency(info.balance)}
                                 </td>
                               </tr>
                             );
@@ -2343,7 +2344,7 @@ export function PumicePurchaseView() {
                                 Total Unpaid Balance:
                               </td>
                               <td className="p-2 text-right text-rose-600 font-black tabular-nums">
-                                {formatCurrency(
+                                {formatExactCurrency(
                                   activeLedgerVendor.unpaidPurchases.reduce(
                                     (sum, p) => sum + getPurchasePaymentInfo(p).balance,
                                     0

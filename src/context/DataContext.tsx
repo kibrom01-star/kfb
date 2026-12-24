@@ -59,6 +59,8 @@ import {
   chooseBetterDisplayCase,
   canonicalizeEntityName,
   toGdnDocumentNumber,
+  formatCurrency,
+  useAmountsHidden,
 } from "../lib/format";
 import { round2 } from "../lib/taxLedger";
 import { notifySuccess, notifyError } from "../lib/notify";
@@ -481,6 +483,7 @@ const DataContext = createContext<DataContextType | null>(null);
 export const mergeLabourRates = mergeLabourRatesHelper;
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
+  const amountsHidden = useAmountsHidden();
   const [theme, setTheme] = useState<"light" | "dark">(() =>
     getStoredDeviceTheme(getCurrentDeviceProfile()) === "obsidian" ? "dark" : "light"
   );
@@ -1451,7 +1454,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         category: "supplier_credit",
         severity: bal >= 50000 ? "critical" : "warning",
         title: `Supplier Credit Due: ${supplierName}`,
-        description: `Unpaid purchase balance of ${bal.toLocaleString()} ETB payable to ${supplierName}.`,
+        description: `Unpaid purchase balance of ${formatCurrency(bal)} payable to ${supplierName}.`,
         actionLabel: "Pay Supplier",
         route: "/material-purchase",
       });
@@ -1485,7 +1488,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         category: "supplier_credit",
         severity: bal >= 50000 ? "critical" : "warning",
         title: `Pumice Vendor Credit Due: ${vendorName}`,
-        description: `Unpaid pumice balance of ${bal.toLocaleString()} ETB payable to ${vendorName}.`,
+        description: `Unpaid pumice balance of ${formatCurrency(bal)} payable to ${vendorName}.`,
         actionLabel: "Open Vendor Ledger",
         route: "/pumice-purchase",
       });
@@ -1504,8 +1507,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             ? `Credit Limit Exceeded: ${c.name}`
             : `Customer Balance Due: ${c.name}`,
           description: overLimit
-            ? `Balance of ${stats.balance.toLocaleString()} ETB exceeds credit limit of ${stats.creditLimit.toLocaleString()} ETB (${stats.creditUtilizationPct}%).`
-            : `Outstanding receivable of ${stats.balance.toLocaleString()} ETB across ${stats.salesCount} sale(s).`,
+            ? `Balance of ${formatCurrency(stats.balance)} exceeds credit limit of ${formatCurrency(stats.creditLimit)} (${stats.creditUtilizationPct}%).`
+            : `Outstanding receivable of ${formatCurrency(stats.balance)} across ${stats.salesCount} sale(s).`,
           actionLabel: "Open Ledger",
           route: `/customers?customerId=${c.id}`,
         });
@@ -1528,6 +1531,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     pumicePurchases,
     customers,
     getCustomerStats,
+    amountsHidden,
   ]);
 
   // 5. Dashboard real-time metrics

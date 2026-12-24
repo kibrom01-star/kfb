@@ -13,9 +13,10 @@ export function Brand({ compact = false, className }: BrandProps) {
   return (
     <div className={cn("flex items-center gap-2.5 select-none", className)}>
       <img
-        src="/pwa-192x192.png"
-        alt={displayName || "Logo"}
-        className="h-9 w-9 shrink-0 rounded-lg bg-black object-cover border border-slate-900/15 shadow-sm"
+        src="/assets/kfb-logo-accent.png"
+        alt={displayName || "KFB logo"}
+        draggable={false}
+        className="h-8 w-8 shrink-0 bg-transparent object-contain"
       />
 
       {!compact && displayName && (

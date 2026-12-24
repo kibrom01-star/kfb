@@ -39,14 +39,21 @@ public sealed class SqliteDatabaseService
         var conn = new SqliteConnection(builder.ToString());
         conn.Open();
 
-        if (!readOnly)
+        using (var pragma = conn.CreateCommand())
         {
-            using var pragma = conn.CreateCommand();
-            pragma.CommandText = @"
+            pragma.CommandText = readOnly
+                ? @"
+                PRAGMA cache_size = -8000;
+                PRAGMA temp_store = FILE;
+                PRAGMA mmap_size = 0;"
+                : @"
                 PRAGMA journal_mode = WAL;
                 PRAGMA synchronous = NORMAL;
                 PRAGMA foreign_keys = ON;
-                PRAGMA busy_timeout = 5000;";
+                PRAGMA busy_timeout = 5000;
+                PRAGMA cache_size = -8000;
+                PRAGMA temp_store = FILE;
+                PRAGMA mmap_size = 0;";
             pragma.ExecuteNonQuery();
         }
 
@@ -369,6 +376,90 @@ public sealed class SqliteDatabaseService
             var affected = cmd.ExecuteNonQuery();
             tx.Commit();
             return affected > 0;
+        }
+    }
+
+    public JsonObject GetTablePage(string tableAlias, int limit = 100, int offset = 0)
+    {
+        if (string.IsNullOrWhiteSpace(tableAlias))
+            throw new ArgumentException("Table name is required.");
+
+        if (!DatabaseSchema.AllowedTables.TryGetValue(tableAlias.Trim(), out var descriptor))
+            throw new ArgumentException($"Table '{tableAlias}' is not permitted.");
+
+        var safeLimit = Math.Clamp(limit, 1, 500);
+        var safeOffset = Math.Max(0, offset);
+
+        lock (_dbLock)
+        {
+            using var conn = CreateConnection(readOnly: true);
+            using var tx = conn.BeginTransaction();
+
+            long total;
+            using (var countCmd = conn.CreateCommand())
+            {
+                countCmd.Transaction = tx;
+                countCmd.CommandText = descriptor.IsKeyValue
+                    ? "SELECT COUNT(*) FROM [kv_store];"
+                    : $"SELECT COUNT(*) FROM [{descriptor.SqlTable}];";
+                total = Convert.ToInt64(countCmd.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture);
+            }
+
+            var rows = new JsonArray();
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                if (descriptor.IsKeyValue)
+                {
+                    cmd.CommandText = "SELECT key, value FROM [kv_store] ORDER BY rowid DESC LIMIT @limit OFFSET @offset;";
+                    cmd.Parameters.AddWithValue("@limit", safeLimit);
+                    cmd.Parameters.AddWithValue("@offset", safeOffset);
+                    using var reader = cmd.ExecuteReader();
+                    while (reader.Read())
+                    {
+                        var key = reader.GetString(0);
+                        var rawVal = reader.IsDBNull(1) ? "" : reader.GetString(1);
+                        JsonNode? parsedVal;
+                        try
+                        {
+                            parsedVal = JsonNode.Parse(rawVal);
+                        }
+                        catch
+                        {
+                            parsedVal = rawVal;
+                        }
+                        rows.Add(new JsonObject
+                        {
+                            ["key"] = key,
+                            ["value"] = parsedVal,
+                        });
+                    }
+                }
+                else
+                {
+                    cmd.CommandText = $"SELECT * FROM [{descriptor.SqlTable}] ORDER BY rowid DESC LIMIT @limit OFFSET @offset;";
+                    cmd.Parameters.AddWithValue("@limit", safeLimit);
+                    cmd.Parameters.AddWithValue("@offset", safeOffset);
+                    using var reader = cmd.ExecuteReader();
+                    while (reader.Read())
+                    {
+                        var obj = ReadRowAsJsonObject(reader);
+                        if (obj != null)
+                        {
+                            rows.Add(obj);
+                        }
+                    }
+                }
+            }
+
+            return new JsonObject
+            {
+                ["table"] = descriptor.SqlTable,
+                ["rows"] = rows,
+                ["total"] = total,
+                ["limit"] = safeLimit,
+                ["offset"] = safeOffset,
+            };
         }
     }
 

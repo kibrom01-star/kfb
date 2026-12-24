@@ -22,11 +22,13 @@ import { buildCashBookReport } from "../../lib/cashBook";
 import { getCompanyPrintDetails } from "../../lib/constants";
 import {
   formatCurrency,
+  formatExactCurrency,
   formatDate,
   formatDateWithDay,
   formatGregorianDateWithDay,
   isoDate,
   todayISO,
+  useAmountsHidden,
 } from "../../lib/format";
 import { notifyError } from "../../lib/notify";
 import { EthiopianDateInput } from "../common/EthiopianDateInput";
@@ -62,6 +64,7 @@ function escapeCsv(val: string | number): string {
 }
 
 export function BankStatementView() {
+  const amountsHidden = useAmountsHidden();
   const { t, lang } = useLanguage();
   const {
     company,
@@ -324,7 +327,7 @@ export function BankStatementView() {
       });
     });
     return opts;
-  }, [bankAccounts, report.summaries, cashReport.closingBalance]);
+  }, [bankAccounts, report.summaries, cashReport.closingBalance, amountsHidden]);
 
   const transferFromOptions = useMemo(() => {
     const unassignedBal = unassignedSummary ? unassignedSummary.closing_balance : 0;
@@ -335,7 +338,7 @@ export function BankStatementView() {
         label: `${PENDING_UNASSIGNED_TRANSFER_LABEL} (Bal: ${formatCurrency(unassignedBal)})`,
       },
     ];
-  }, [transferAccountOptions, unassignedSummary]);
+  }, [transferAccountOptions, unassignedSummary, amountsHidden]);
 
   const openTransferModal = () => {
     setTransferDate(todayISO());
@@ -691,7 +694,9 @@ export function BankStatementView() {
     URL.revokeObjectURL(url);
   };
 
-  const renderCashLedgerTable = (compactForPrint = false) => (
+  const renderCashLedgerTable = (compactForPrint = false) => {
+    const fmt = compactForPrint ? formatExactCurrency : formatCurrency;
+    return (
     <table className={`w-full text-left ${compactForPrint ? "text-[11px]" : "text-xs"}`}>
       <thead
         className={`border-b-2 border-slate-900 text-[10px] uppercase font-black tracking-wider ${
@@ -718,7 +723,7 @@ export function BankStatementView() {
             <td className="px-2.5 py-2 text-right font-mono">—</td>
             <td className="px-2.5 py-2 text-right font-mono">—</td>
             <td className="px-2.5 py-2 text-right font-mono font-black tabular-nums">
-              {formatCurrency(cashReport.periodOpeningBalance)}
+              {fmt(cashReport.periodOpeningBalance)}
             </td>
           </tr>
         )}
@@ -756,17 +761,17 @@ export function BankStatementView() {
                 )}
               </td>
               <td className="px-2.5 py-2 text-right font-mono font-bold text-emerald-700 tabular-nums whitespace-nowrap">
-                {entry.in_amount > 0 ? `+${formatCurrency(entry.in_amount)}` : "—"}
+                {entry.in_amount > 0 ? `+${fmt(entry.in_amount)}` : "—"}
               </td>
               <td className="px-2.5 py-2 text-right font-mono font-bold text-rose-700 tabular-nums whitespace-nowrap">
-                {entry.out_amount > 0 ? `−${formatCurrency(entry.out_amount)}` : "—"}
+                {entry.out_amount > 0 ? `−${fmt(entry.out_amount)}` : "—"}
               </td>
               <td
                 className={`px-2.5 py-2 text-right font-mono font-black tabular-nums whitespace-nowrap ${
                   isRowNegative ? "text-rose-700" : "text-foreground"
                 }`}
               >
-                <div>{formatCurrency(entry.running_balance)}</div>
+                <div>{fmt(entry.running_balance)}</div>
                 {isRowNegative && (
                   <span className="inline-block text-[9px] font-black uppercase tracking-wider text-rose-700">
                     {compactForPrint ? "(OOB)" : t("Out of Balance", "ከሂሳብ በላይ")}
@@ -785,24 +790,27 @@ export function BankStatementView() {
               : `Period Cash Totals (${displayedCashEntries.length} transactions)`}
           </td>
           <td className="px-2.5 py-2.5 text-right font-mono text-emerald-700 tabular-nums whitespace-nowrap">
-            +{formatCurrency(isRowFiltered ? cashFilteredTotals.totalIn : cashReport.totalIn)}
+            +{fmt(isRowFiltered ? cashFilteredTotals.totalIn : cashReport.totalIn)}
           </td>
           <td className="px-2.5 py-2.5 text-right font-mono text-rose-700 tabular-nums whitespace-nowrap">
-            −{formatCurrency(isRowFiltered ? cashFilteredTotals.totalOut : cashReport.totalOut)}
+            −{fmt(isRowFiltered ? cashFilteredTotals.totalOut : cashReport.totalOut)}
           </td>
           <td
             className={`px-2.5 py-2.5 text-right font-mono tabular-nums whitespace-nowrap ${
               !isRowFiltered && cashReport.closingBalance < 0 ? "text-rose-700" : ""
             }`}
           >
-            {isRowFiltered ? "—" : formatCurrency(cashReport.closingBalance)}
+            {isRowFiltered ? "—" : fmt(cashReport.closingBalance)}
           </td>
         </tr>
       </tfoot>
     </table>
-  );
+    );
+  };
 
-  const renderLedgerTable = (compactForPrint = false) => (
+  const renderLedgerTable = (compactForPrint = false) => {
+    const fmt = compactForPrint ? formatExactCurrency : formatCurrency;
+    return (
     <table className={`w-full text-left ${compactForPrint ? "text-[11px]" : "text-xs"}`}>
       <thead
         className={`border-b-2 border-slate-900 text-[10px] uppercase font-black tracking-wider ${
@@ -851,7 +859,7 @@ export function BankStatementView() {
             <td className="px-2.5 py-2 text-right font-mono">—</td>
             <td className="px-2.5 py-2 text-right font-mono">—</td>
             <td className="px-2.5 py-2 text-right font-mono font-black tabular-nums">
-              {formatCurrency(report.totalOpeningBalance)}
+              {fmt(report.totalOpeningBalance)}
             </td>
             {!compactForPrint && <td className="px-2.5 py-2 print:hidden" />}
           </tr>
@@ -909,17 +917,17 @@ export function BankStatementView() {
                 )}
               </td>
               <td className="px-2.5 py-2 text-right font-mono font-bold text-emerald-700 tabular-nums whitespace-nowrap">
-                {entry.in_amount > 0 ? `+${formatCurrency(entry.in_amount)}` : "—"}
+                {entry.in_amount > 0 ? `+${fmt(entry.in_amount)}` : "—"}
               </td>
               <td className="px-2.5 py-2 text-right font-mono font-bold text-rose-700 tabular-nums whitespace-nowrap">
-                {entry.out_amount > 0 ? `−${formatCurrency(entry.out_amount)}` : "—"}
+                {entry.out_amount > 0 ? `−${fmt(entry.out_amount)}` : "—"}
               </td>
               <td
                 className={`px-2.5 py-2 text-right font-mono font-black tabular-nums whitespace-nowrap ${
                   isRowNegative ? "text-rose-700" : "text-foreground"
                 }`}
               >
-                <div>{formatCurrency(entry.running_balance)}</div>
+                <div>{fmt(entry.running_balance)}</div>
                 {isRowNegative && (
                   <span className="inline-block text-[9px] font-black uppercase tracking-wider text-rose-700">
                     {compactForPrint ? "(OOB)" : t("Out of Balance", "ከሂሳብ በላይ")}
@@ -953,23 +961,24 @@ export function BankStatementView() {
               : `Period Totals (${displayedEntries.length} transactions)`}
           </td>
           <td className="px-2.5 py-2.5 text-right font-mono text-emerald-700 tabular-nums whitespace-nowrap">
-            +{formatCurrency(isRowFiltered ? filteredTotals.totalIn : report.totalIn)}
+            +{fmt(isRowFiltered ? filteredTotals.totalIn : report.totalIn)}
           </td>
           <td className="px-2.5 py-2.5 text-right font-mono text-rose-700 tabular-nums whitespace-nowrap">
-            −{formatCurrency(isRowFiltered ? filteredTotals.totalOut : report.totalOut)}
+            −{fmt(isRowFiltered ? filteredTotals.totalOut : report.totalOut)}
           </td>
           <td
             className={`px-2.5 py-2.5 text-right font-mono tabular-nums whitespace-nowrap ${
               !isRowFiltered && report.totalClosingBalance < 0 ? "text-rose-700" : ""
             }`}
           >
-            {isRowFiltered ? "—" : formatCurrency(report.totalClosingBalance)}
+            {isRowFiltered ? "—" : fmt(report.totalClosingBalance)}
           </td>
           {!compactForPrint && <td className="px-2.5 py-2.5 print:hidden" />}
         </tr>
       </tfoot>
     </table>
-  );
+    );
+  };
 
   const printableModal = printModalOpen ? (
     <div className="print-modal-backdrop fixed inset-0 z-[9999] overflow-y-auto flex items-start justify-center p-3 sm:p-6 bg-black/60 print:bg-white print:p-0">
@@ -1082,7 +1091,7 @@ export function BankStatementView() {
                   {t("Opening Balance", "መነሻ ቀሪ")}
                 </span>
                 <span className="font-mono font-black text-slate-950 tabular-nums">
-                  {formatCurrency(
+                  {formatExactCurrency(
                     viewMode === "cash" ? cashReport.periodOpeningBalance : report.totalOpeningBalance
                   )}
                 </span>
@@ -1092,7 +1101,7 @@ export function BankStatementView() {
                   {t("Total In (+)", "አጠቃላይ ገቢ (+)")}
                 </span>
                 <span className="font-mono font-black text-slate-950 tabular-nums">
-                  +{formatCurrency(
+                  +{formatExactCurrency(
                     viewMode === "cash"
                       ? isRowFiltered
                         ? cashFilteredTotals.totalIn
@@ -1108,7 +1117,7 @@ export function BankStatementView() {
                   {t("Total Out (−)", "አጠቃላይ ወጪ (−)")}
                 </span>
                 <span className="font-mono font-black text-slate-950 tabular-nums">
-                  −{formatCurrency(
+                  −{formatExactCurrency(
                     viewMode === "cash"
                       ? isRowFiltered
                         ? cashFilteredTotals.totalOut
@@ -1126,7 +1135,7 @@ export function BankStatementView() {
                 <span className="font-mono font-black text-slate-950 tabular-nums">
                   {isRowFiltered
                     ? "—"
-                    : formatCurrency(
+                    : formatExactCurrency(
                         viewMode === "cash" ? cashReport.closingBalance : report.totalClosingBalance
                       )}
                 </span>
@@ -1156,16 +1165,16 @@ export function BankStatementView() {
                         <td className="px-2.5 py-1.5 font-bold text-slate-950">{bank.label}</td>
                         <td className="px-2.5 py-1.5 text-right font-mono tabular-nums">{bank.tx_count}</td>
                         <td className="px-2.5 py-1.5 text-right font-mono tabular-nums">
-                          {formatCurrency(bank.period_opening_balance)}
+                          {formatExactCurrency(bank.period_opening_balance)}
                         </td>
                         <td className="px-2.5 py-1.5 text-right font-mono tabular-nums">
-                          +{formatCurrency(bank.total_in)}
+                          +{formatExactCurrency(bank.total_in)}
                         </td>
                         <td className="px-2.5 py-1.5 text-right font-mono tabular-nums">
-                          −{formatCurrency(bank.total_out)}
+                          −{formatExactCurrency(bank.total_out)}
                         </td>
                         <td className="px-2.5 py-1.5 text-right font-mono font-black tabular-nums">
-                          {formatCurrency(bank.closing_balance)}
+                          {formatExactCurrency(bank.closing_balance)}
                         </td>
                       </tr>
                     ))}

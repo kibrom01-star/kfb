@@ -5,7 +5,7 @@ import { PageHeader } from "../common/PageHeader";
 import { Button } from "../common/Button";
 import { Badge } from "../common/Badge";
 import { ConfirmDialog } from "../common/ConfirmDialog";
-import { formatNumber } from "../../lib/format";
+import { formatCurrency, formatNumber } from "../../lib/format";
 import { useShortcutNew } from "../../lib/shortcuts";
 
 export function MachinesView() {
@@ -150,7 +150,7 @@ export function MachinesView() {
                     <p className="text-[10px] font-bold text-muted-foreground">Machine Operator</p>
                     {m.machine_operator_rate ? (
                       <span className="text-[10px] font-black text-primary dark:text-blue-400 tabular-nums">
-                        {formatNumber(m.machine_operator_rate)} ETB
+                        {formatCurrency(m.machine_operator_rate)}
                       </span>
                     ) : null}
                   </div>
@@ -163,7 +163,7 @@ export function MachinesView() {
                     <p className="text-[10px] font-bold text-muted-foreground">Mixer Operator</p>
                     {m.mixer_operator_rate ? (
                       <span className="text-[10px] font-black text-amber-600 dark:text-amber-400 tabular-nums">
-                        {formatNumber(m.mixer_operator_rate)} ETB
+                        {formatCurrency(m.mixer_operator_rate)}
                       </span>
                     ) : null}
                   </div>

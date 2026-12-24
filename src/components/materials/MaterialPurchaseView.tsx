@@ -13,6 +13,7 @@ import { getDefaultBankPaymentMethod } from "../../lib/bankAccounts";
 import { MATERIALS, quintalToBags, getCompanyPrintDetails } from "../../lib/constants";
 import {
   formatCurrency,
+  formatExactCurrency,
   formatNumber,
   formatDateWithDay,
   formatShortDateWithDay,
@@ -354,9 +355,9 @@ export function MaterialPurchaseView() {
       `Supplier: ${sup.supplier_name}`,
       `Materials: ${sup.materials.join(", ")}`,
       `Total Qty Supplied: ${formatSupplierQty(sup)}`,
-      `Total Purchase Value: ${formatCurrency(sup.totalAmount)}`,
-      `Total Amount Paid: ${formatCurrency(sup.paidAmount)}`,
-      `Remaining Balance Due: ${formatCurrency(sup.balance)}`,
+      `Total Purchase Value: ${formatExactCurrency(sup.totalAmount)}`,
+      `Total Amount Paid: ${formatExactCurrency(sup.paidAmount)}`,
+      `Remaining Balance Due: ${formatExactCurrency(sup.balance)}`,
       `Date: ${formatDateWithDay(todayISO())}`,
       `Tel: ${companyPhone}`,
     ]
@@ -1462,19 +1463,19 @@ export function MaterialPurchaseView() {
                 <div className="p-2.5 rounded bg-white border border-slate-400">
                   <p className="text-[10px] font-bold text-slate-600">Total Purchase</p>
                   <p className="text-xs font-black text-slate-950 tabular-nums mt-0.5">
-                    {formatCurrency(activeLedgerSupplier.summary.totalAmount)}
+                    {formatExactCurrency(activeLedgerSupplier.summary.totalAmount)}
                   </p>
                 </div>
                 <div className="p-2.5 rounded bg-white border border-slate-400">
                   <p className="text-[10px] font-bold text-slate-600">Total Paid</p>
                   <p className="text-xs font-black text-emerald-700 tabular-nums mt-0.5">
-                    {formatCurrency(activeLedgerSupplier.summary.paidAmount)}
+                    {formatExactCurrency(activeLedgerSupplier.summary.paidAmount)}
                   </p>
                 </div>
                 <div className="p-2.5 rounded bg-white border border-slate-400">
                   <p className="text-[10px] font-bold text-slate-600">Balance Due</p>
                   <p className="text-xs font-black text-rose-700 tabular-nums mt-0.5">
-                    {formatCurrency(activeLedgerSupplier.summary.balance)}
+                    {formatExactCurrency(activeLedgerSupplier.summary.balance)}
                   </p>
                 </div>
               </div>
@@ -1544,13 +1545,13 @@ export function MaterialPurchaseView() {
                                 {formatNumber(p.quantity)} {p.unit}
                               </td>
                               <td className="p-2 text-right font-bold tabular-nums">
-                                {formatCurrency(p.total_price)}
+                                {formatExactCurrency(p.total_price)}
                               </td>
                               <td className="p-2 text-right text-emerald-600 font-bold tabular-nums">
-                                {formatCurrency(info.paid)}
+                                {formatExactCurrency(info.paid)}
                               </td>
                               <td className="p-2 text-right text-rose-600 font-bold tabular-nums">
-                                {formatCurrency(info.balance)}
+                                {formatExactCurrency(info.balance)}
                               </td>
                             </tr>
                           );
@@ -1563,7 +1564,7 @@ export function MaterialPurchaseView() {
                               Total Unpaid Balance:
                             </td>
                             <td className="p-2 text-right text-rose-600 font-black tabular-nums">
-                              {formatCurrency(
+                              {formatExactCurrency(
                                 activeLedgerSupplier.unpaidPurchases.reduce(
                                   (sum, p) => sum + getPurchasePaymentInfo(p).balance,
                                   0

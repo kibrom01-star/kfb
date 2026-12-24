@@ -6,6 +6,7 @@ import { Button } from "../common/Button";
 import { EthiopianDateInput } from "../common/EthiopianDateInput";
 import {
   formatCurrency,
+  formatExactCurrency,
   formatNumber,
   formatDateWithDay,
   formatGregorianDateWithDay,
@@ -601,7 +602,7 @@ export function PriceCalculatorView() {
         unit: "person",
         rate: prodCostTotals.machineOpDailyRate,
         total: prodCostTotals.machineOp,
-        basis: `Weekly ${formatCurrency(prodCosts.machineOperator.rate)} ÷ 6`,
+        basis: `Weekly ${formatExactCurrency(prodCosts.machineOperator.rate)} ÷ 6`,
       },
       {
         name: "Helpers",
@@ -617,7 +618,7 @@ export function PriceCalculatorView() {
         unit: "person",
         rate: prodCostTotals.mixerOpDailyRate,
         total: prodCostTotals.mixerOp,
-        basis: `Weekly ${formatCurrency(prodCosts.mixerOperator.rate)} ÷ 6`,
+        basis: `Weekly ${formatExactCurrency(prodCosts.mixerOperator.rate)} ÷ 6`,
       },
       {
         name: "Maintenance",
@@ -937,40 +938,40 @@ export function PriceCalculatorView() {
     if (printableRawMaterials.length > 0) {
       lines.push("RAW MATERIALS (PER DAY):");
       printableRawMaterials.forEach((r) => {
-        lines.push(`- ${r.name}: ${formatNumber(r.qty)} ${r.unit} @ ${formatCurrency(r.unitCost)} = ${formatCurrency(r.total)}`);
+        lines.push(`- ${r.name}: ${formatNumber(r.qty)} ${r.unit} @ ${formatExactCurrency(r.unitCost)} = ${formatExactCurrency(r.total)}`);
       });
-      lines.push(`Subtotal Raw Materials: ${formatCurrency(rawMaterialTotals.total)}`);
+      lines.push(`Subtotal Raw Materials: ${formatExactCurrency(rawMaterialTotals.total)}`);
       lines.push("");
     }
 
     if (printableProdCosts.length > 0) {
       lines.push("DAILY PRODUCTION COSTS:");
       printableProdCosts.forEach((r) => {
-        lines.push(`- ${r.name}: ${formatNumber(r.qty)} ${r.unit} @ ${formatCurrency(r.rate)} = ${formatCurrency(r.total)}`);
+        lines.push(`- ${r.name}: ${formatNumber(r.qty)} ${r.unit} @ ${formatExactCurrency(r.rate)} = ${formatExactCurrency(r.total)}`);
       });
-      lines.push(`Subtotal Production Costs: ${formatCurrency(prodCostTotals.total)}`);
+      lines.push(`Subtotal Production Costs: ${formatExactCurrency(prodCostTotals.total)}`);
       lines.push("");
     }
 
     if (printableOverheads.length > 0) {
       lines.push("OVERHEAD COSTS (DAILY = MONTHLY / 26 WORKING DAYS):");
       printableOverheads.forEach((r) => {
-        lines.push(`- ${r.name}: ${formatCurrency(r.monthly)}/mo -> ${formatCurrency(r.daily)}/day`);
+        lines.push(`- ${r.name}: ${formatExactCurrency(r.monthly)}/mo -> ${formatExactCurrency(r.daily)}/day`);
       });
-      lines.push(`Total Daily Overhead: ${formatCurrency(overheadTotals.totalDaily)}`);
+      lines.push(`Total Daily Overhead: ${formatExactCurrency(overheadTotals.totalDaily)}`);
       lines.push("");
     }
 
     lines.push("SUMMARY:");
-    if (totalDailyCost > 0) lines.push(`Total Daily Cost: ${formatCurrency(totalDailyCost)}`);
-    if (costPerBlock > 0) lines.push(`Cost Per Block: ${formatCurrency(costPerBlock)}`);
-    if (profitPerBlock > 0) lines.push(`Profit Margin (${profitMarginPct}%): ${formatCurrency(profitPerBlock)}`);
-    if (taxAmount > 0) lines.push(`Tax (${taxRatePct}%): ${formatCurrency(taxAmount)}`);
-    if (exWorksPrice > 0) lines.push(`Ex-Works Price: ${formatCurrency(exWorksPrice)}`);
-    if (effectiveLoadingCost > 0) lines.push(`Loading / Block: ${formatCurrency(effectiveLoadingCost)}`);
-    if (finalDeliveryCostWithTax > 0) lines.push(`Delivery / Block (Inc. Tax): ${formatCurrency(finalDeliveryCostWithTax)}`);
-    if (finalDeliveredPrice > 0) lines.push(`FINAL DELIVERED PRICE: ${formatCurrency(finalDeliveredPrice)}`);
-    if (monthlyProfit > 0) lines.push(`Monthly Profit (26 Working Days): ${formatCurrency(monthlyProfit)}`);
+    if (totalDailyCost > 0) lines.push(`Total Daily Cost: ${formatExactCurrency(totalDailyCost)}`);
+    if (costPerBlock > 0) lines.push(`Cost Per Block: ${formatExactCurrency(costPerBlock)}`);
+    if (profitPerBlock > 0) lines.push(`Profit Margin (${profitMarginPct}%): ${formatExactCurrency(profitPerBlock)}`);
+    if (taxAmount > 0) lines.push(`Tax (${taxRatePct}%): ${formatExactCurrency(taxAmount)}`);
+    if (exWorksPrice > 0) lines.push(`Ex-Works Price: ${formatExactCurrency(exWorksPrice)}`);
+    if (effectiveLoadingCost > 0) lines.push(`Loading / Block: ${formatExactCurrency(effectiveLoadingCost)}`);
+    if (finalDeliveryCostWithTax > 0) lines.push(`Delivery / Block (Inc. Tax): ${formatExactCurrency(finalDeliveryCostWithTax)}`);
+    if (finalDeliveredPrice > 0) lines.push(`FINAL DELIVERED PRICE: ${formatExactCurrency(finalDeliveredPrice)}`);
+    if (monthlyProfit > 0) lines.push(`Monthly Profit (26 Working Days): ${formatExactCurrency(monthlyProfit)}`);
 
     copyReceiptText(lines.join("\n"));
   };
@@ -981,21 +982,21 @@ export function PriceCalculatorView() {
       `Date: ${formatGregorianDateWithDay(quoteDate)} (EC: ${formatDateWithDay(quoteDate)})`,
       `Product: ${selectedHcb?.code || "HCB"}${selectedHcb?.name ? ` (${selectedHcb.name})` : ""}`,
       productionBlocks > 0 ? `Daily Output: ${formatNumber(productionBlocks)} pcs` : "",
-      costPerBlock > 0 ? `Cost / Blk: ${formatCurrency(costPerBlock)}` : "",
-      exWorksPrice > 0 ? `Ex-Works Price: ${formatCurrency(exWorksPrice)}` : "",
-      finalDeliveredPrice > 0 ? `Delivered Price: ${formatCurrency(finalDeliveredPrice)}` : "",
+      costPerBlock > 0 ? `Cost / Blk: ${formatExactCurrency(costPerBlock)}` : "",
+      exWorksPrice > 0 ? `Ex-Works Price: ${formatExactCurrency(exWorksPrice)}` : "",
+      finalDeliveredPrice > 0 ? `Delivered Price: ${formatExactCurrency(finalDeliveredPrice)}` : "",
       "",
       "1. SCENARIOS COMPARISON:",
       ...scenarioRows.map(
         (sc) =>
-          `- ${sc.isBest ? "🏆 " : ""}${sc.label} (${sc.marginPct}%): Ex-Works ${formatCurrency(sc.exWorksPrice)} | Daily Profit ${formatCurrency(sc.dailyProfit)} | Monthly (${WORKING_DAYS_PER_MONTH}D) ${formatCurrency(sc.monthlyProfit)}`
+          `- ${sc.isBest ? "🏆 " : ""}${sc.label} (${sc.marginPct}%): Ex-Works ${formatExactCurrency(sc.exWorksPrice)} | Daily Profit ${formatExactCurrency(sc.dailyProfit)} | Monthly (${WORKING_DAYS_PER_MONTH}D) ${formatExactCurrency(sc.monthlyProfit)}`
       ),
       "",
       `2. BREAK-EVEN ANALYSIS (${WORKING_DAYS_PER_MONTH} Working Days/Mo, ${WORKING_DAYS_PER_WEEK} Days/Wk):`,
-      `Fixed Costs / Month: ${formatCurrency(breakEvenAnalysis.fixedMonthly)}`,
-      `Fixed Costs / Week: ${formatCurrency(breakEvenAnalysis.fixedWeekly)}`,
-      `Fixed Costs / Day: ${formatCurrency(breakEvenAnalysis.fixedDaily)}`,
-      `Profit / Block: ${formatCurrency(breakEvenAnalysis.profitPerBlock)}`,
+      `Fixed Costs / Month: ${formatExactCurrency(breakEvenAnalysis.fixedMonthly)}`,
+      `Fixed Costs / Week: ${formatExactCurrency(breakEvenAnalysis.fixedWeekly)}`,
+      `Fixed Costs / Day: ${formatExactCurrency(breakEvenAnalysis.fixedDaily)}`,
+      `Profit / Block: ${formatExactCurrency(breakEvenAnalysis.profitPerBlock)}`,
       `Monthly BE: ${breakEvenAnalysis.monthlyBEBlocks > 0 ? `${formatNumber(breakEvenAnalysis.monthlyBEBlocks)} pcs` : "—"}`,
       `Weekly BE: ${breakEvenAnalysis.weeklyBEBlocks > 0 ? `${formatNumber(breakEvenAnalysis.weeklyBEBlocks)} pcs` : "—"}`,
       `Daily BE: ${breakEvenAnalysis.dailyBEBlocks > 0 ? `${formatNumber(breakEvenAnalysis.dailyBEBlocks)} pcs` : "—"}`,
@@ -1006,29 +1007,29 @@ export function PriceCalculatorView() {
       lines.push("3. CUSTOMER QUOTE:");
       if (quoteCustomerName.trim()) lines.push(`Customer: ${quoteCustomerName.trim()}`);
       lines.push(`Your Qty = ${formatNumber(customerQuoteSummary.qty)} pcs`);
-      lines.push(`Price / Blk (${quotePriceBasis === "exworks" ? "Ex-Works" : "Delivered"}): ${formatCurrency(customerQuoteSummary.baseUnitPrice)}`);
-      lines.push(`Subtotal: ${formatCurrency(customerQuoteSummary.subtotal)}`);
-      lines.push(`Discount = ${customerQuoteSummary.discountPct}% (-${formatCurrency(customerQuoteSummary.discountAmount)})`);
-      lines.push(`Discounted Total = ${formatCurrency(customerQuoteSummary.discountedTotal)}`);
+      lines.push(`Price / Blk (${quotePriceBasis === "exworks" ? "Ex-Works" : "Delivered"}): ${formatExactCurrency(customerQuoteSummary.baseUnitPrice)}`);
+      lines.push(`Subtotal: ${formatExactCurrency(customerQuoteSummary.subtotal)}`);
+      lines.push(`Discount = ${customerQuoteSummary.discountPct}% (-${formatExactCurrency(customerQuoteSummary.discountAmount)})`);
+      lines.push(`Discounted Total = ${formatExactCurrency(customerQuoteSummary.discountedTotal)}`);
     }
 
     if (targetMonthlyProfit > 0 || productionBlocks > 0) {
       lines.push("");
       lines.push("4. PROFIT OPTIMIZER:");
       if (targetMonthlyProfit > 0) {
-        lines.push(`Target Monthly Profit: ${formatCurrency(targetMonthlyProfit)}`);
-        lines.push(`Required Daily Profit: ${formatCurrency(profitOptimizer.targetDaily)}`);
+        lines.push(`Target Monthly Profit: ${formatExactCurrency(targetMonthlyProfit)}`);
+        lines.push(`Required Daily Profit: ${formatExactCurrency(profitOptimizer.targetDaily)}`);
         if (profitOptimizer.reqBlocksAtCurrentMargin > 0) {
           lines.push(`Needed Output (at ${profitMarginPct}%): ${formatNumber(profitOptimizer.reqBlocksAtCurrentMargin)} pcs/day`);
         }
         if (profitOptimizer.reqMarginAtCurrentQty > 0) {
-          lines.push(`Needed Margin (at ${formatNumber(productionBlocks)} pcs): ${profitOptimizer.reqMarginAtCurrentQty.toFixed(1)}% (Ex-Works ${formatCurrency(profitOptimizer.reqExWorksAtCurrentQty)})`);
+          lines.push(`Needed Margin (at ${formatNumber(productionBlocks)} pcs): ${profitOptimizer.reqMarginAtCurrentQty.toFixed(1)}% (Ex-Works ${formatExactCurrency(profitOptimizer.reqExWorksAtCurrentQty)})`);
         }
       }
       if (productionBlocks > 0) {
         profitOptimizer.scaleProjections.forEach((row) => {
           lines.push(
-            `- ${row.incPct === 0 ? "Current" : `+${row.incPct}%`} (${formatNumber(row.newBlocks)} pcs): Cost ${formatCurrency(row.newCostPerBlock)}/blk | Monthly Profit ${formatCurrency(row.newMonthlyProfit)}`
+            `- ${row.incPct === 0 ? "Current" : `+${row.incPct}%`} (${formatNumber(row.newBlocks)} pcs): Cost ${formatExactCurrency(row.newCostPerBlock)}/blk | Monthly Profit ${formatExactCurrency(row.newMonthlyProfit)}`
           );
         });
       }
@@ -1206,10 +1207,10 @@ export function PriceCalculatorView() {
                             </td>
                             <td className="py-1.5 px-2 text-center border-r border-slate-300">{row.unit}</td>
                             <td className="py-1.5 px-2 text-right font-mono border-r border-slate-300">
-                              {formatCurrency(row.unitCost)}
+                              {formatExactCurrency(row.unitCost)}
                             </td>
                             <td className="py-1.5 px-2 text-right font-black tabular-nums">
-                              {formatCurrency(row.total)}
+                              {formatExactCurrency(row.total)}
                             </td>
                           </tr>
                         ))}
@@ -1220,7 +1221,7 @@ export function PriceCalculatorView() {
                             Total Raw Materials (Daily)
                           </td>
                           <td className="py-1.5 px-2 text-right tabular-nums">
-                            {formatCurrency(rawMaterialTotals.total)}
+                            {formatExactCurrency(rawMaterialTotals.total)}
                           </td>
                         </tr>
                       </tfoot>
@@ -1253,10 +1254,10 @@ export function PriceCalculatorView() {
                             </td>
                             <td className="py-1.5 px-2 text-center border-r border-slate-300">{row.unit}</td>
                             <td className="py-1.5 px-2 text-right font-mono border-r border-slate-300">
-                              {formatCurrency(row.rate)}
+                              {formatExactCurrency(row.rate)}
                             </td>
                             <td className="py-1.5 px-2 text-right font-black tabular-nums">
-                              {formatCurrency(row.total)}
+                              {formatExactCurrency(row.total)}
                             </td>
                           </tr>
                         ))}
@@ -1267,7 +1268,7 @@ export function PriceCalculatorView() {
                             Total Production Costs (Daily)
                           </td>
                           <td className="py-1.5 px-2 text-right tabular-nums">
-                            {formatCurrency(prodCostTotals.total)}
+                            {formatExactCurrency(prodCostTotals.total)}
                           </td>
                         </tr>
                       </tfoot>
@@ -1294,10 +1295,10 @@ export function PriceCalculatorView() {
                           <tr key={idx}>
                             <td className="py-1.5 px-2 font-bold border-r border-slate-300">{row.name}</td>
                             <td className="py-1.5 px-2 text-right font-mono border-r border-slate-300">
-                              {formatCurrency(row.monthly)}
+                              {formatExactCurrency(row.monthly)}
                             </td>
                             <td className="py-1.5 px-2 text-right font-black tabular-nums">
-                              {formatCurrency(row.daily)}
+                              {formatExactCurrency(row.daily)}
                             </td>
                           </tr>
                         ))}
@@ -1308,7 +1309,7 @@ export function PriceCalculatorView() {
                             Total Daily Overhead (/ {WORKING_DAYS_PER_MONTH} working days)
                           </td>
                           <td className="py-1.5 px-2 text-right tabular-nums">
-                            {formatCurrency(overheadTotals.totalDaily)}
+                            {formatExactCurrency(overheadTotals.totalDaily)}
                           </td>
                         </tr>
                       </tfoot>
@@ -1335,25 +1336,25 @@ export function PriceCalculatorView() {
                       {rawMaterialTotals.total > 0 && (
                         <div className="flex justify-between">
                           <span>Raw Materials (Daily):</span>
-                          <span className="font-bold font-mono">{formatCurrency(rawMaterialTotals.total)}</span>
+                          <span className="font-bold font-mono">{formatExactCurrency(rawMaterialTotals.total)}</span>
                         </div>
                       )}
                       {prodCostTotals.total > 0 && (
                         <div className="flex justify-between">
                           <span>Production Costs (Daily):</span>
-                          <span className="font-bold font-mono">{formatCurrency(prodCostTotals.total)}</span>
+                          <span className="font-bold font-mono">{formatExactCurrency(prodCostTotals.total)}</span>
                         </div>
                       )}
                       {overheadTotals.totalDaily > 0 && (
                         <div className="flex justify-between">
                           <span>Overhead (Daily):</span>
-                          <span className="font-bold font-mono">{formatCurrency(overheadTotals.totalDaily)}</span>
+                          <span className="font-bold font-mono">{formatExactCurrency(overheadTotals.totalDaily)}</span>
                         </div>
                       )}
                       {totalDailyCost > 0 && (
                         <div className="flex justify-between border-t border-slate-400 pt-1 font-black">
                           <span>TOTAL DAILY COST:</span>
-                          <span className="font-mono">{formatCurrency(totalDailyCost)}</span>
+                          <span className="font-mono">{formatExactCurrency(totalDailyCost)}</span>
                         </div>
                       )}
                       {productionBlocks > 0 && (
@@ -1365,7 +1366,7 @@ export function PriceCalculatorView() {
                       {costPerBlock > 0 && (
                         <div className="flex justify-between border-t-2 border-slate-900 pt-1.5 text-sm font-black">
                           <span>COST PER BLOCK:</span>
-                          <span className="font-mono">{formatCurrency(costPerBlock)}</span>
+                          <span className="font-mono">{formatExactCurrency(costPerBlock)}</span>
                         </div>
                       )}
                     </div>
@@ -1377,49 +1378,49 @@ export function PriceCalculatorView() {
                       {costPerBlock > 0 && (
                         <div className="flex justify-between">
                           <span>Base Cost / Block:</span>
-                          <span className="font-bold font-mono">{formatCurrency(costPerBlock)}</span>
+                          <span className="font-bold font-mono">{formatExactCurrency(costPerBlock)}</span>
                         </div>
                       )}
                       {profitPerBlock > 0 && (
                         <div className="flex justify-between">
                           <span>Profit Margin ({profitMarginPct}%):</span>
-                          <span className="font-bold font-mono">{formatCurrency(profitPerBlock)}</span>
+                          <span className="font-bold font-mono">{formatExactCurrency(profitPerBlock)}</span>
                         </div>
                       )}
                       {priceBeforeTax > 0 && taxAmount > 0 && (
                         <div className="flex justify-between">
                           <span>Price Before Tax:</span>
-                          <span className="font-bold font-mono">{formatCurrency(priceBeforeTax)}</span>
+                          <span className="font-bold font-mono">{formatExactCurrency(priceBeforeTax)}</span>
                         </div>
                       )}
                       {taxAmount > 0 && (
                         <div className="flex justify-between">
                           <span>VAT / Tax ({taxRatePct}%):</span>
-                          <span className="font-bold font-mono">{formatCurrency(taxAmount)}</span>
+                          <span className="font-bold font-mono">{formatExactCurrency(taxAmount)}</span>
                         </div>
                       )}
                       {exWorksPrice > 0 && (
                         <div className="flex justify-between border-t border-slate-400 pt-1 font-black">
                           <span>Ex-Works Price:</span>
-                          <span className="font-mono">{formatCurrency(exWorksPrice)}</span>
+                          <span className="font-mono">{formatExactCurrency(exWorksPrice)}</span>
                         </div>
                       )}
                       {effectiveLoadingCost > 0 && (
                         <div className="flex justify-between">
                           <span>Loading Cost / Block:</span>
-                          <span className="font-bold font-mono">{formatCurrency(effectiveLoadingCost)}</span>
+                          <span className="font-bold font-mono">{formatExactCurrency(effectiveLoadingCost)}</span>
                         </div>
                       )}
                       {finalDeliveryCostWithTax > 0 && (
                         <div className="flex justify-between">
                           <span>Delivery ({deliveryLabel}):</span>
-                          <span className="font-bold font-mono">{formatCurrency(finalDeliveryCostWithTax)}</span>
+                          <span className="font-bold font-mono">{formatExactCurrency(finalDeliveryCostWithTax)}</span>
                         </div>
                       )}
                       {finalDeliveredPrice > 0 && (
                         <div className="flex justify-between border-t-2 border-slate-900 pt-1.5 text-sm font-black">
                           <span>FINAL DELIVERED PRICE / PC:</span>
-                          <span className="font-mono">{formatCurrency(finalDeliveredPrice)}</span>
+                          <span className="font-mono">{formatExactCurrency(finalDeliveredPrice)}</span>
                         </div>
                       )}
                     </div>
@@ -1432,7 +1433,7 @@ export function PriceCalculatorView() {
                     {profitPerBlock > 0 && (
                       <div>
                         <span className="text-[10px] font-bold uppercase text-slate-600 block">Profit / Block</span>
-                        <span className="font-black font-mono text-sm">{formatCurrency(profitPerBlock)}</span>
+                        <span className="font-black font-mono text-sm">{formatExactCurrency(profitPerBlock)}</span>
                       </div>
                     )}
                     {dailyProfit > 0 && (
@@ -1440,7 +1441,7 @@ export function PriceCalculatorView() {
                         <span className="text-[10px] font-bold uppercase text-slate-600 block">
                           Daily Profit ({formatNumber(productionBlocks)} pcs)
                         </span>
-                        <span className="font-black font-mono text-sm">{formatCurrency(dailyProfit)}</span>
+                        <span className="font-black font-mono text-sm">{formatExactCurrency(dailyProfit)}</span>
                       </div>
                     )}
                     {monthlyProfit > 0 && (
@@ -1448,7 +1449,7 @@ export function PriceCalculatorView() {
                         <span className="text-[10px] font-bold uppercase text-slate-600 block">
                           Monthly Profit ({WORKING_DAYS_PER_MONTH} Days)
                         </span>
-                        <span className="font-black font-mono text-sm">{formatCurrency(monthlyProfit)}</span>
+                        <span className="font-black font-mono text-sm">{formatExactCurrency(monthlyProfit)}</span>
                       </div>
                     )}
                   </div>
@@ -1503,7 +1504,7 @@ export function PriceCalculatorView() {
                         <div>
                           <span className="text-[10px] font-bold uppercase text-slate-600 block">Cost / Blk</span>
                           <span className="font-black font-mono text-sm text-slate-950">
-                            {formatCurrency(costPerBlock)}
+                            {formatExactCurrency(costPerBlock)}
                           </span>
                         </div>
                       )}
@@ -1511,7 +1512,7 @@ export function PriceCalculatorView() {
                         <div>
                           <span className="text-[10px] font-bold uppercase text-slate-600 block">Ex-Works Price</span>
                           <span className="font-black font-mono text-sm text-slate-950">
-                            {formatCurrency(exWorksPrice)}
+                            {formatExactCurrency(exWorksPrice)}
                           </span>
                         </div>
                       )}
@@ -1519,7 +1520,7 @@ export function PriceCalculatorView() {
                         <div>
                           <span className="text-[10px] font-bold uppercase text-slate-600 block">Delivered Price</span>
                           <span className="font-black font-mono text-sm text-slate-950">
-                            {formatCurrency(finalDeliveredPrice)}
+                            {formatExactCurrency(finalDeliveredPrice)}
                           </span>
                         </div>
                       )}
@@ -1563,7 +1564,7 @@ export function PriceCalculatorView() {
                             <td className="py-1.5 px-2 font-bold border-r border-slate-300">Cost / Blk</td>
                             {scenarioRows.map((sc) => (
                               <td key={sc.key} className="py-1.5 px-2 text-right font-mono border-r last:border-r-0 border-slate-300">
-                                {formatCurrency(sc.costPerBlock)}
+                                {formatExactCurrency(sc.costPerBlock)}
                               </td>
                             ))}
                           </tr>
@@ -1571,7 +1572,7 @@ export function PriceCalculatorView() {
                             <td className="py-1.5 px-2 font-bold border-r border-slate-300">Ex-Works Price</td>
                             {scenarioRows.map((sc) => (
                               <td key={sc.key} className="py-1.5 px-2 text-right font-mono font-black border-r last:border-r-0 border-slate-300">
-                                {formatCurrency(sc.exWorksPrice)}
+                                {formatExactCurrency(sc.exWorksPrice)}
                               </td>
                             ))}
                           </tr>
@@ -1580,7 +1581,7 @@ export function PriceCalculatorView() {
                             {scenarioRows.map((sc) => (
                               <td key={sc.key} className="py-1.5 px-2 text-right font-mono font-black border-r last:border-r-0 border-slate-300">
                                 {sc.isBest ? "🏆 " : ""}
-                                {formatCurrency(sc.dailyProfit)}
+                                {formatExactCurrency(sc.dailyProfit)}
                               </td>
                             ))}
                           </tr>
@@ -1588,7 +1589,7 @@ export function PriceCalculatorView() {
                             <td className="py-1.5 px-2 font-bold border-r border-slate-300">Monthly Profit ({WORKING_DAYS_PER_MONTH} Days)</td>
                             {scenarioRows.map((sc) => (
                               <td key={sc.key} className="py-1.5 px-2 text-right font-mono font-bold border-r last:border-r-0 border-slate-300">
-                                {formatCurrency(sc.monthlyProfit)}
+                                {formatExactCurrency(sc.monthlyProfit)}
                               </td>
                             ))}
                           </tr>
@@ -1604,19 +1605,19 @@ export function PriceCalculatorView() {
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 border border-slate-900 p-2.5 text-xs">
                         <div>
                           <span className="text-[10px] font-bold uppercase text-slate-600 block">Fixed Costs / Month</span>
-                          <span className="font-black font-mono">{formatCurrency(breakEvenAnalysis.fixedMonthly)}</span>
+                          <span className="font-black font-mono">{formatExactCurrency(breakEvenAnalysis.fixedMonthly)}</span>
                         </div>
                         <div>
                           <span className="text-[10px] font-bold uppercase text-slate-600 block">Fixed Costs / Week</span>
-                          <span className="font-black font-mono">{formatCurrency(breakEvenAnalysis.fixedWeekly)}</span>
+                          <span className="font-black font-mono">{formatExactCurrency(breakEvenAnalysis.fixedWeekly)}</span>
                         </div>
                         <div>
                           <span className="text-[10px] font-bold uppercase text-slate-600 block">Fixed Costs / Day</span>
-                          <span className="font-black font-mono">{formatCurrency(breakEvenAnalysis.fixedDaily)}</span>
+                          <span className="font-black font-mono">{formatExactCurrency(breakEvenAnalysis.fixedDaily)}</span>
                         </div>
                         <div>
                           <span className="text-[10px] font-bold uppercase text-slate-600 block">Profit / Block</span>
-                          <span className="font-black font-mono">{formatCurrency(breakEvenAnalysis.profitPerBlock)}</span>
+                          <span className="font-black font-mono">{formatExactCurrency(breakEvenAnalysis.profitPerBlock)}</span>
                         </div>
                       </div>
                       <div className="grid grid-cols-3 gap-2 border border-slate-900 p-2.5 text-xs">
@@ -1667,25 +1668,25 @@ export function PriceCalculatorView() {
                             </div>
                             <div className="flex justify-between">
                               <span>Price / Blk:</span>
-                              <span className="font-bold font-mono">{formatCurrency(customerQuoteSummary.baseUnitPrice)}</span>
+                              <span className="font-bold font-mono">{formatExactCurrency(customerQuoteSummary.baseUnitPrice)}</span>
                             </div>
                             <div className="flex justify-between">
                               <span>Subtotal:</span>
-                              <span className="font-bold font-mono">{formatCurrency(customerQuoteSummary.subtotal)}</span>
+                              <span className="font-bold font-mono">{formatExactCurrency(customerQuoteSummary.subtotal)}</span>
                             </div>
                             <div className="flex justify-between">
                               <span>Discount =</span>
                               <span className="font-bold font-mono">
-                                {customerQuoteSummary.discountPct}% (-{formatCurrency(customerQuoteSummary.discountAmount)})
+                                {customerQuoteSummary.discountPct}% (-{formatExactCurrency(customerQuoteSummary.discountAmount)})
                               </span>
                             </div>
                             <div className="flex justify-between">
                               <span>Discounted Price / Blk:</span>
-                              <span className="font-bold font-mono">{formatCurrency(customerQuoteSummary.discountedUnitPrice)}</span>
+                              <span className="font-bold font-mono">{formatExactCurrency(customerQuoteSummary.discountedUnitPrice)}</span>
                             </div>
                             <div className="flex justify-between border-t-2 border-slate-900 pt-1 text-sm font-black">
                               <span>DISCOUNTED TOTAL =</span>
-                              <span className="font-mono">{formatCurrency(customerQuoteSummary.discountedTotal)}</span>
+                              <span className="font-mono">{formatExactCurrency(customerQuoteSummary.discountedTotal)}</span>
                             </div>
                           </>
                         )}
@@ -1736,7 +1737,7 @@ export function PriceCalculatorView() {
                                     {tier.max === null ? "Above 10,000" : formatNumber(tier.max)}
                                   </td>
                                   <td className="py-1 text-right font-mono">{tier.discountPct}%</td>
-                                  <td className="py-1 text-right font-mono">{formatCurrency(tierPrice)}</td>
+                                  <td className="py-1 text-right font-mono">{formatExactCurrency(tierPrice)}</td>
                                 </tr>
                               );
                             })}
@@ -1757,7 +1758,7 @@ export function PriceCalculatorView() {
                               <span className="text-[10px] font-bold uppercase text-slate-600 block">
                                 Target Monthly Profit
                               </span>
-                              <span className="font-black font-mono">{formatCurrency(targetMonthlyProfit)}</span>
+                              <span className="font-black font-mono">{formatExactCurrency(targetMonthlyProfit)}</span>
                             </div>
                             <div>
                               <span className="text-[10px] font-bold uppercase text-slate-600 block">
@@ -1775,7 +1776,7 @@ export function PriceCalculatorView() {
                               </span>
                               <span className="font-black font-mono">
                                 {profitOptimizer.reqMarginAtCurrentQty > 0
-                                  ? `${profitOptimizer.reqMarginAtCurrentQty.toFixed(1)}% (${formatCurrency(profitOptimizer.reqExWorksAtCurrentQty)})`
+                                  ? `${profitOptimizer.reqMarginAtCurrentQty.toFixed(1)}% (${formatExactCurrency(profitOptimizer.reqExWorksAtCurrentQty)})`
                                   : "—"}
                               </span>
                             </div>
@@ -1802,13 +1803,13 @@ export function PriceCalculatorView() {
                                     {formatNumber(row.newBlocks)} pcs
                                   </td>
                                   <td className="py-1.5 px-2 text-right font-mono border-r border-slate-300">
-                                    {formatCurrency(row.newCostPerBlock)}
+                                    {formatExactCurrency(row.newCostPerBlock)}
                                   </td>
                                   <td className="py-1.5 px-2 text-right font-mono font-bold border-r border-slate-300">
-                                    {formatCurrency(row.newDailyProfit)}
+                                    {formatExactCurrency(row.newDailyProfit)}
                                   </td>
                                   <td className="py-1.5 px-2 text-right font-mono font-black">
-                                    {formatCurrency(row.newMonthlyProfit)}
+                                    {formatExactCurrency(row.newMonthlyProfit)}
                                   </td>
                                 </tr>
                               ))}
@@ -1845,7 +1846,7 @@ export function PriceCalculatorView() {
         subtitle="Detailed cost-per-block breakdown, raw materials, overhead apportionment, ex-works pricing, and delivery modeling"
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2 py-1 rounded border border-emerald-300 bg-emerald-50 text-emerald-800 text-[10px] font-bold uppercase">
+            <span className="px-2 py-1 rounded border border-emerald-300 dark:border-emerald-500/40 bg-emerald-50 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold uppercase">
               Draft Auto-Saved
             </span>
             <Button
@@ -1883,15 +1884,15 @@ export function PriceCalculatorView() {
       />
 
       {/* Page Switcher Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300 pb-2 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-2 print:hidden">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setActivePage("calculator")}
             className={`px-3.5 py-2 rounded text-xs font-black uppercase tracking-wide border transition cursor-pointer ${
               activePage === "calculator"
-                ? "bg-slate-900 text-white border-slate-900"
-                : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
+                ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 border-slate-900 dark:border-slate-100"
+                : "bg-white text-foreground border-border hover:bg-slate-100"
             }`}
           >
             Page 1 · Cost &amp; Price Calculator
@@ -1901,23 +1902,23 @@ export function PriceCalculatorView() {
             onClick={() => setActivePage("analysis")}
             className={`px-3.5 py-2 rounded text-xs font-black uppercase tracking-wide border transition cursor-pointer ${
               activePage === "analysis"
-                ? "bg-slate-900 text-white border-slate-900"
-                : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
+                ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 border-slate-900 dark:border-slate-100"
+                : "bg-white text-foreground border-border hover:bg-slate-100"
             }`}
           >
             Page 2 · Scenarios, Break-Even, Quote &amp; Optimizer
           </button>
         </div>
-        <div className="text-[11px] font-mono text-slate-600">
-          Work Calendar: <strong>{WORKING_DAYS_PER_WEEK} days/wk</strong> ·{" "}
-          <strong>{WORKING_DAYS_PER_MONTH} days/mo</strong>
+        <div className="text-[11px] font-mono text-muted-foreground">
+          Work Calendar: <strong className="text-foreground">{WORKING_DAYS_PER_WEEK} days/wk</strong> ·{" "}
+          <strong className="text-foreground">{WORKING_DAYS_PER_MONTH} days/mo</strong>
         </div>
       </div>
 
-      {/* Printable Sheet Wrapper (Page 1) */}
+      {/* On-screen Page 1 wrapper (print modal uses .printable-document) */}
       <div
         id="printable-document-sheet"
-        className={`printable-document printable-flow space-y-6 ${
+        className={`printable-flow space-y-6 print:bg-white print:text-black ${
           activePage !== "calculator" ? "hidden" : ""
         }`}
       >
@@ -1931,7 +1932,7 @@ export function PriceCalculatorView() {
 
         {/* 1. PRODUCT SELECTOR & QUOTE INFO */}
         <div className="app-card p-5 space-y-4">
-          <h3 className="text-sm font-black uppercase text-foreground border-b border-slate-300 pb-2">
+          <h3 className="text-sm font-black uppercase text-foreground border-b border-border pb-2">
             Product Selector &amp; Quote Info
           </h3>
 
@@ -1984,12 +1985,12 @@ export function PriceCalculatorView() {
 
         {/* 2. RAW MATERIALS (per day) */}
         <div className={`app-card p-5 space-y-4 ${printableRawMaterials.length === 0 ? "print:hidden" : ""}`}>
-          <div className="flex items-center justify-between border-b border-slate-300 pb-2">
+          <div className="flex items-center justify-between border-b border-border pb-2">
             <h3 className="text-sm font-black uppercase text-foreground">
               1. Raw Materials (per day)
             </h3>
             <div className="flex items-center gap-3">
-              <span className="text-xs font-black uppercase text-slate-900 bg-slate-200 px-2 py-0.5 rounded">
+              <span className="text-xs font-black uppercase text-foreground bg-slate-200 px-2 py-0.5 rounded">
                 Subtotal: {formatCurrency(rawMaterialTotals.total)}
               </span>
               <button
@@ -2000,16 +2001,16 @@ export function PriceCalculatorView() {
                     { id: `rm-${Date.now()}`, name: "", qty: 0, unit: "units", unitCost: 0 },
                   ])
                 }
-                className="px-2.5 py-1 rounded border border-slate-300 bg-slate-100 hover:bg-slate-200 text-xs font-bold text-foreground cursor-pointer print:hidden"
+                className="px-2.5 py-1 rounded border border-border bg-slate-100 hover:bg-slate-200 text-xs font-bold text-foreground cursor-pointer print:hidden"
               >
                 + Add Custom Item
               </button>
             </div>
           </div>
 
-          <div className="overflow-x-auto border border-slate-300 rounded">
+          <div className="overflow-x-auto border border-border rounded">
             <table className="w-full text-xs">
-              <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-300 text-[10px] uppercase">
+              <thead className="bg-slate-100 text-foreground font-bold border-b border-border text-[10px] uppercase">
                 <tr>
                   <th className="p-2.5 text-left">Item</th>
                   <th className="p-2.5 text-right">Qty / Day</th>
@@ -2313,12 +2314,12 @@ export function PriceCalculatorView() {
 
         {/* 3. DAILY PRODUCTION COSTS */}
         <div className={`app-card p-5 space-y-4 ${printableProdCosts.length === 0 ? "print:hidden" : ""}`}>
-          <div className="flex items-center justify-between border-b border-slate-300 pb-2">
+          <div className="flex items-center justify-between border-b border-border pb-2">
             <h3 className="text-sm font-black uppercase text-foreground">
               2. Daily Production Costs
             </h3>
             <div className="flex items-center gap-3">
-              <span className="text-xs font-black uppercase text-slate-900 bg-slate-200 px-2 py-0.5 rounded">
+              <span className="text-xs font-black uppercase text-foreground bg-slate-200 px-2 py-0.5 rounded">
                 Subtotal: {formatCurrency(prodCostTotals.total)}
               </span>
               <button
@@ -2329,16 +2330,16 @@ export function PriceCalculatorView() {
                     { id: `pc-${Date.now()}`, name: "", qty: 0, unit: "persons", unitCost: 0 },
                   ])
                 }
-                className="px-2.5 py-1 rounded border border-slate-300 bg-slate-100 hover:bg-slate-200 text-xs font-bold text-foreground cursor-pointer print:hidden"
+                className="px-2.5 py-1 rounded border border-border bg-slate-100 hover:bg-slate-200 text-xs font-bold text-foreground cursor-pointer print:hidden"
               >
                 + Add Custom Cost
               </button>
             </div>
           </div>
 
-          <div className="overflow-x-auto border border-slate-300 rounded">
+          <div className="overflow-x-auto border border-border rounded">
             <table className="w-full text-xs">
-              <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-300 text-[10px] uppercase">
+              <thead className="bg-slate-100 text-foreground font-bold border-b border-border text-[10px] uppercase">
                 <tr>
                   <th className="p-2.5 text-left">Item</th>
                   <th className="p-2.5 text-right">Qty</th>
@@ -2350,8 +2351,8 @@ export function PriceCalculatorView() {
               </thead>
               <tbody className="divide-y divide-slate-200">
                 <tr className={`bg-amber-50/50 ${totalElectricityCostDaily <= 0 ? "print:hidden" : ""}`}>
-                  <td className="p-2.5 font-bold text-amber-950">Electricity (Per Block)</td>
-                  <td className="p-2.5 text-right font-mono font-bold text-slate-700">
+                  <td className="p-2.5 font-bold text-amber-950 dark:text-amber-200">Electricity (Per Block)</td>
+                  <td className="p-2.5 text-right font-mono font-bold text-foreground">
                     {formatNumber(productionBlocks)}
                   </td>
                   <td className="p-2.5 text-center text-muted-foreground">blocks</td>
@@ -2366,7 +2367,7 @@ export function PriceCalculatorView() {
                       className="app-input h-10 sm:h-8 w-32 min-w-[132px] text-base sm:text-xs text-right font-mono font-bold ml-auto"
                     />
                   </td>
-                  <td className="p-2.5 text-right font-black tabular-nums text-amber-950">
+                  <td className="p-2.5 text-right font-black tabular-nums text-amber-950 dark:text-amber-200">
                     {formatCurrency(totalElectricityCostDaily)}
                   </td>
                   <td className="p-2.5 text-muted-foreground text-[11px] print:hidden">Input per block × daily output</td>
@@ -2675,12 +2676,12 @@ export function PriceCalculatorView() {
 
         {/* 4. OVERHEAD COSTS (Monthly -> Daily) */}
         <div className={`app-card p-5 space-y-4 ${printableOverheads.length === 0 ? "print:hidden" : ""}`}>
-          <div className="flex items-center justify-between border-b border-slate-300 pb-2">
+          <div className="flex items-center justify-between border-b border-border pb-2">
             <h3 className="text-sm font-black uppercase text-foreground">
               3. Overhead Costs (Monthly → Daily)
             </h3>
             <div className="flex items-center gap-3">
-              <span className="text-xs font-black uppercase text-slate-900 bg-slate-200 px-2 py-0.5 rounded">
+              <span className="text-xs font-black uppercase text-foreground bg-slate-200 px-2 py-0.5 rounded">
                 Subtotal: {formatCurrency(overheadTotals.totalDaily)}
               </span>
               <button
@@ -2691,16 +2692,16 @@ export function PriceCalculatorView() {
                     { id: `oh-${Date.now()}`, name: "", monthly: 0 },
                   ])
                 }
-                className="px-2.5 py-1 rounded border border-slate-300 bg-slate-100 hover:bg-slate-200 text-xs font-bold text-foreground cursor-pointer print:hidden"
+                className="px-2.5 py-1 rounded border border-border bg-slate-100 hover:bg-slate-200 text-xs font-bold text-foreground cursor-pointer print:hidden"
               >
                 + Add Custom Overhead
               </button>
             </div>
           </div>
 
-          <div className="overflow-x-auto border border-slate-300 rounded">
+          <div className="overflow-x-auto border border-border rounded">
             <table className="w-full text-xs">
-              <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-300 text-[10px] uppercase">
+              <thead className="bg-slate-100 text-foreground font-bold border-b border-border text-[10px] uppercase">
                 <tr>
                   <th className="p-2.5 text-left">Item</th>
                   <th className="p-2.5 text-right">Monthly (Br)</th>
@@ -2828,17 +2829,17 @@ export function PriceCalculatorView() {
 
         {/* 5. COST PER BLOCK SUMMARY */}
         <div className={`app-card p-5 space-y-4 ${totalDailyCost <= 0 && costPerBlock <= 0 ? "print:hidden" : ""}`}>
-          <div className="flex items-center justify-between border-b border-slate-300 pb-2">
+          <div className="flex items-center justify-between border-b border-border pb-2">
             <h3 className="text-sm font-black uppercase text-foreground">
               4. Cost Per Block Summary
             </h3>
-            <span className="text-xs font-black uppercase text-slate-900 bg-slate-200 px-2 py-0.5 rounded">
+            <span className="text-xs font-black uppercase text-foreground bg-slate-200 px-2 py-0.5 rounded">
               Cost / Block: {formatCurrency(costPerBlock)}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2 text-xs border border-slate-300 rounded p-4 bg-slate-50">
+            <div className="space-y-2 text-xs border border-border rounded p-4 bg-slate-50">
               <div className={`flex justify-between py-1 border-b border-slate-200 ${rawMaterialTotals.total <= 0 ? "print:hidden" : ""}`}>
                 <span className="text-muted-foreground font-semibold">Total Raw Materials:</span>
                 <span className="font-bold font-mono">{formatCurrency(rawMaterialTotals.total)}</span>
@@ -2851,7 +2852,7 @@ export function PriceCalculatorView() {
                 <span className="text-muted-foreground font-semibold">Total Overhead:</span>
                 <span className="font-bold font-mono">{formatCurrency(overheadTotals.totalDaily)}</span>
               </div>
-              <div className="flex justify-between py-1 text-sm font-black text-slate-950 pt-1">
+              <div className="flex justify-between py-1 text-sm font-black text-foreground pt-1">
                 <span>TOTAL DAILY COST:</span>
                 <span className="font-mono">{formatCurrency(totalDailyCost)}</span>
               </div>
@@ -2872,11 +2873,11 @@ export function PriceCalculatorView() {
 
         {/* 6. SELLING PRICE */}
         <div className={`app-card p-5 space-y-4 ${exWorksPrice <= 0 ? "print:hidden" : ""}`}>
-          <div className="flex items-center justify-between border-b border-slate-300 pb-2">
+          <div className="flex items-center justify-between border-b border-border pb-2">
             <h3 className="text-sm font-black uppercase text-foreground">
               5. Selling Price &amp; Margin
             </h3>
-            <span className="text-xs font-black uppercase text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded">
+            <span className="text-xs font-black uppercase text-emerald-900 dark:text-emerald-200 bg-emerald-100 px-2 py-0.5 rounded">
               Ex-Works: {formatCurrency(exWorksPrice)}
             </span>
           </div>
@@ -2910,7 +2911,7 @@ export function PriceCalculatorView() {
                 </div>
               </div>
 
-              <div className="p-3.5 rounded border border-slate-300 bg-slate-50 space-y-1.5 text-xs">
+              <div className="p-3.5 rounded border border-border bg-slate-50 space-y-1.5 text-xs">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Cost Per Block:</span>
                   <span className="font-bold font-mono">{formatCurrency(costPerBlock)}</span>
@@ -2919,7 +2920,7 @@ export function PriceCalculatorView() {
                   <span className="text-muted-foreground">Profit ({profitMarginPct}%):</span>
                   <span className="font-bold font-mono">{formatCurrency(profitPerBlock)}</span>
                 </div>
-                <div className="flex justify-between border-t border-slate-300 pt-1">
+                <div className="flex justify-between border-t border-border pt-1">
                   <span className="font-bold text-foreground">Price Before Tax:</span>
                   <span className="font-bold font-mono">{formatCurrency(priceBeforeTax)}</span>
                 </div>
@@ -2930,14 +2931,14 @@ export function PriceCalculatorView() {
               </div>
             </div>
 
-            <div className="p-4 rounded border border-emerald-700 bg-emerald-50 text-emerald-950 flex flex-col justify-center space-y-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+            <div className="p-4 rounded border border-emerald-700 dark:border-emerald-500/50 bg-emerald-50 text-emerald-950 dark:text-emerald-200 flex flex-col justify-center space-y-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
                 EX-WORKS PRICE (Inc. Tax)
               </span>
-              <p className="text-2xl sm:text-3xl font-black font-mono text-emerald-900">
+              <p className="text-2xl sm:text-3xl font-black font-mono text-emerald-900 dark:text-emerald-200">
                 {formatCurrency(exWorksPrice)}
               </p>
-              <p className="text-[11px] text-emerald-700">
+              <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
                 Recommended factory yard pickup price per piece ({selectedHcb?.code || "HCB"}).
               </p>
             </div>
@@ -2952,11 +2953,11 @@ export function PriceCalculatorView() {
         >
           {/* 6. Loading Cost (Always enabled / applies for On-Site too) */}
           <div className={`app-card p-5 space-y-4 ${effectiveLoadingCost <= 0 ? "print:hidden" : ""}`}>
-            <div className="flex items-center justify-between border-b border-slate-300 pb-2">
+            <div className="flex items-center justify-between border-b border-border pb-2">
               <h3 className="text-sm font-black uppercase text-foreground">
                 6. Loading Cost
               </h3>
-              <span className="text-xs font-black uppercase text-slate-900 bg-slate-200 px-2 py-0.5 rounded">
+              <span className="text-xs font-black uppercase text-foreground bg-slate-200 px-2 py-0.5 rounded">
                 Cost: {formatCurrency(effectiveLoadingCost)}
               </span>
             </div>
@@ -2977,11 +2978,11 @@ export function PriceCalculatorView() {
 
           {/* 7. Delivery Method */}
           <div className={`app-card p-5 space-y-4 ${deliveryCostPerBlock <= 0 ? "print:hidden" : ""}`}>
-            <div className="flex items-center justify-between border-b border-slate-300 pb-2">
+            <div className="flex items-center justify-between border-b border-border pb-2">
               <h3 className="text-sm font-black uppercase text-foreground">
                 7. Delivery Method
               </h3>
-              <span className="text-xs font-black uppercase text-slate-900 bg-slate-200 px-2 py-0.5 rounded">
+              <span className="text-xs font-black uppercase text-foreground bg-slate-200 px-2 py-0.5 rounded">
                 Delivery: {formatCurrency(deliveryCostPerBlock)}
               </span>
             </div>
@@ -3018,7 +3019,7 @@ export function PriceCalculatorView() {
               </div>
 
               {deliveryMode === "own" ? (
-                <div className="space-y-2.5 p-3 rounded border border-slate-300 bg-slate-50">
+                <div className="space-y-2.5 p-3 rounded border border-border bg-slate-50">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div>
                       <label className="app-label">Diesel (Br/L)</label>
@@ -3063,7 +3064,7 @@ export function PriceCalculatorView() {
                   </div>
                 </div>
               ) : deliveryMode === "hired" ? (
-                <div className="space-y-2.5 p-3 rounded border border-slate-300 bg-slate-50">
+                <div className="space-y-2.5 p-3 rounded border border-border bg-slate-50">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
                       <label className="app-label">Cost / Trip (Br)</label>
@@ -3094,7 +3095,7 @@ export function PriceCalculatorView() {
                   </div>
                 </div>
               ) : (
-                <div className="p-3 rounded border border-amber-300 bg-amber-50 text-amber-950 text-xs font-medium">
+                <div className="p-3 rounded border border-amber-300 dark:border-amber-500/40 bg-amber-50 text-amber-950 dark:text-amber-200 text-xs font-medium">
                   On-Site delivery selected. Transport cost is 0; loading cost applies.
                 </div>
               )}
@@ -3104,18 +3105,18 @@ export function PriceCalculatorView() {
 
         {/* 8, 9 & 10. FINAL PRICING & PROFIT SUMMARY */}
         <div className={`app-card p-5 space-y-5 ${finalDeliveredPrice <= 0 && monthlyProfit <= 0 ? "print:hidden" : ""}`}>
-          <div className="flex items-center justify-between border-b border-slate-300 pb-2">
+          <div className="flex items-center justify-between border-b border-border pb-2">
             <h3 className="text-sm font-black uppercase text-foreground">
               8, 9 &amp; 10. Final Pricing &amp; Profit Summary
             </h3>
-            <span className="text-xs font-black uppercase text-amber-900 bg-amber-100 px-2 py-0.5 rounded">
+            <span className="text-xs font-black uppercase text-amber-900 dark:text-amber-200 bg-amber-100 px-2 py-0.5 rounded">
               Monthly Profit: {formatCurrency(monthlyProfit)}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {/* 8. Final Delivery Cost */}
-            <div className={`p-4 rounded border border-slate-300 bg-slate-50 space-y-2 ${finalDeliveryCostWithTax <= 0 ? "print:hidden" : ""}`}>
+            <div className={`p-4 rounded border border-border bg-slate-50 space-y-2 ${finalDeliveryCostWithTax <= 0 ? "print:hidden" : ""}`}>
               <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                 8. Final Delivery Cost (with Tax)
               </span>
@@ -3128,7 +3129,7 @@ export function PriceCalculatorView() {
                   <span>Tax on Delivery ({taxRatePct}%):</span>
                   <span className="font-bold font-mono">{formatCurrency(deliveryTax)}</span>
                 </div>
-                <div className="flex justify-between border-t border-slate-300 pt-1.5 text-sm font-black text-slate-950">
+                <div className="flex justify-between border-t border-border pt-1.5 text-sm font-black text-foreground">
                   <span>Total Delivery / pc:</span>
                   <span className="font-mono">{formatCurrency(finalDeliveryCostWithTax)}</span>
                 </div>
@@ -3204,7 +3205,7 @@ export function PriceCalculatorView() {
       {/* PAGE 2: SCENARIOS, BREAK-EVEN ANALYSIS, CUSTOMER QUOTE & OPTIMIZER    */}
       {/* ===================================================================== */}
       {activePage === "analysis" && (
-        <div className="printable-document printable-flow space-y-6">
+        <div className="printable-flow space-y-6 print:bg-white print:text-black">
           {/* Print-only header for direct Page 2 browser printing */}
           <div className="hidden print:block border-b-2 border-slate-900 pb-3 text-center space-y-1">
             <h1 className="text-2xl font-black uppercase tracking-tight font-serif">{companyName}</h1>
@@ -3216,27 +3217,27 @@ export function PriceCalculatorView() {
           </div>
 
           {/* Live Pulled Context Banner from Page 1 */}
-          <div className="app-card p-4 text-black flex flex-wrap items-center justify-between gap-3">
+          <div className="app-card p-4 text-foreground flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
               <div>
-                <span className="text-[10px] font-bold uppercase text-slate-600 block">Selected HCB</span>
-                <span className="font-black text-sm text-black">{selectedHcb?.code || "HCB"}</span>
+                <span className="text-[10px] font-bold uppercase text-muted-foreground block">Selected HCB</span>
+                <span className="font-black text-sm text-foreground">{selectedHcb?.code || "HCB"}</span>
               </div>
               <div>
-                <span className="text-[10px] font-bold uppercase text-slate-600 block">Daily Output</span>
-                <span className="font-black font-mono text-sm text-black">{formatNumber(productionBlocks)} pcs</span>
+                <span className="text-[10px] font-bold uppercase text-muted-foreground block">Daily Output</span>
+                <span className="font-black font-mono text-sm text-foreground">{formatNumber(productionBlocks)} pcs</span>
               </div>
               <div>
-                <span className="text-[10px] font-bold uppercase text-slate-600 block">Cost / Blk</span>
-                <span className="font-black font-mono text-sm text-amber-700">{formatCurrency(costPerBlock)}</span>
+                <span className="text-[10px] font-bold uppercase text-muted-foreground block">Cost / Blk</span>
+                <span className="font-black font-mono text-sm text-amber-700 dark:text-amber-400">{formatCurrency(costPerBlock)}</span>
               </div>
               <div>
-                <span className="text-[10px] font-bold uppercase text-slate-600 block">Current Ex-Works</span>
-                <span className="font-black font-mono text-sm text-emerald-700">{formatCurrency(exWorksPrice)}</span>
+                <span className="text-[10px] font-bold uppercase text-muted-foreground block">Current Ex-Works</span>
+                <span className="font-black font-mono text-sm text-emerald-700 dark:text-emerald-400">{formatCurrency(exWorksPrice)}</span>
               </div>
               <div>
-                <span className="text-[10px] font-bold uppercase text-slate-600 block">Delivered Price</span>
-                <span className="font-black font-mono text-sm text-black">{formatCurrency(finalDeliveredPrice)}</span>
+                <span className="text-[10px] font-bold uppercase text-muted-foreground block">Delivered Price</span>
+                <span className="font-black font-mono text-sm text-foreground">{formatCurrency(finalDeliveredPrice)}</span>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 print:hidden">
@@ -3246,14 +3247,14 @@ export function PriceCalculatorView() {
                   setPrintSheetPage("analysis");
                   setPrintModalOpen(true);
                 }}
-                className="px-3 py-1.5 rounded bg-slate-900 text-xs font-bold text-white hover:bg-black cursor-pointer"
+                className="px-3 py-1.5 rounded bg-slate-900 dark:bg-slate-100 text-xs font-bold text-white dark:text-slate-950 hover:opacity-90 cursor-pointer"
               >
                 Print Page 2
               </button>
               <button
                 type="button"
                 onClick={() => setActivePage("calculator")}
-                className="px-3 py-1.5 rounded border border-slate-400 bg-slate-100 text-xs font-bold text-black hover:bg-slate-200 cursor-pointer"
+                className="px-3 py-1.5 rounded border border-border bg-slate-100 text-xs font-bold text-foreground hover:bg-slate-200 cursor-pointer"
               >
                 ← Edit Inputs on Page 1
               </button>
@@ -3262,17 +3263,17 @@ export function PriceCalculatorView() {
 
           {/* 1. SCENARIOS COMPARISON */}
           <div className="app-card p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300 pb-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-2.5">
               <div>
                 <h3 className="text-sm font-black uppercase text-foreground">
                   1. Scenarios Comparison (Profit Margin Modeling)
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Auto-pulled from Page 1 ({formatNumber(productionBlocks)} pcs/day · Base Cost {formatCurrency(costPerBlock)}/blk). Highest daily profit receives the 🏆 badge.
+                  Auto-pulled from Page 1 ({formatNumber(productionBlocks)} pcs/day · Base Cost {formatCurrency(costPerBlock)}/blk). <span className="lg:hidden print:inline">Highest daily profit receives the 🏆 badge.</span><span className="hidden lg:inline print:hidden">Highest daily profit is highlighted.</span>
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full sm:w-auto text-xs">
-                <label className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 font-bold text-slate-700">
+                <label className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 font-bold text-foreground">
                   <span>Conservative %</span>
                   <input
                     type="number"
@@ -3285,7 +3286,7 @@ export function PriceCalculatorView() {
                     className="app-input h-10 sm:h-8 w-full sm:w-20 min-w-[84px] text-base sm:text-xs text-right font-mono font-bold"
                   />
                 </label>
-                <label className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 font-bold text-slate-700">
+                <label className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 font-bold text-foreground">
                   <span>Moderate %</span>
                   <input
                     type="number"
@@ -3298,7 +3299,7 @@ export function PriceCalculatorView() {
                     className="app-input h-10 sm:h-8 w-full sm:w-20 min-w-[84px] text-base sm:text-xs text-right font-mono font-bold"
                   />
                 </label>
-                <label className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 font-bold text-slate-700">
+                <label className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 font-bold text-foreground">
                   <span>Aggressive %</span>
                   <input
                     type="number"
@@ -3314,20 +3315,20 @@ export function PriceCalculatorView() {
               </div>
             </div>
 
-            <div className="overflow-x-auto border border-slate-300 rounded">
+            <div className="overflow-x-auto border border-border rounded">
               <table className="w-full text-xs">
-                <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-300 text-[10px] uppercase">
+                <thead className="bg-slate-100 text-foreground font-bold border-b border-border text-[10px] uppercase">
                   <tr>
                     <th className="p-2.5 text-left">Metric</th>
                     {scenarioRows.map((sc) => (
                       <th
                         key={sc.key}
                         className={`p-2.5 text-right ${
-                          sc.isBest ? "bg-amber-100 text-amber-950 font-black" : ""
+                          sc.isBest ? "bg-amber-100 text-amber-950 dark:text-amber-200 font-black" : ""
                         }`}
                       >
                         <div className="flex items-center justify-end gap-1">
-                          {sc.isBest && <span title="Best option by daily profit">🏆</span>}
+                          {sc.isBest && <span title="Best option by daily profit" className="lg:hidden print:inline">🏆</span>}
                           <span>{sc.label}</span>
                         </div>
                       </th>
@@ -3373,7 +3374,7 @@ export function PriceCalculatorView() {
                     {scenarioRows.map((sc) => (
                       <td
                         key={sc.key}
-                        className={`p-2.5 text-right font-mono font-black text-slate-900 ${
+                        className={`p-2.5 text-right font-mono font-black text-foreground ${
                           sc.isBest ? "bg-amber-50/70" : ""
                         }`}
                       >
@@ -3387,10 +3388,10 @@ export function PriceCalculatorView() {
                       <td
                         key={sc.key}
                         className={`p-2.5 text-right font-mono font-black ${
-                          sc.isBest ? "bg-amber-100/80 text-emerald-800" : "text-emerald-700"
+                          sc.isBest ? "bg-amber-100/80 text-emerald-800 dark:text-emerald-300" : "text-emerald-700"
                         }`}
                       >
-                        {sc.isBest ? "🏆 " : ""}
+                        {sc.isBest && <span className="lg:hidden print:inline">🏆 </span>}
                         {formatCurrency(sc.dailyProfit)}
                       </td>
                     ))}
@@ -3434,7 +3435,7 @@ export function PriceCalculatorView() {
 
           {/* 2. BREAK-EVEN ANALYSIS */}
           <div className="app-card p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
               <div>
                 <h3 className="text-sm font-black uppercase text-foreground">
                   2. Break-Even Analysis
@@ -3447,7 +3448,7 @@ export function PriceCalculatorView() {
                 <span
                   className={`text-xs font-black px-2.5 py-1 rounded border ${
                     breakEvenAnalysis.dailyGapBlocks >= 0
-                      ? "bg-emerald-50 text-emerald-800 border-emerald-300"
+                      ? "bg-emerald-50 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/40"
                       : "bg-rose-50 text-rose-800 border-rose-300"
                   }`}
                 >
@@ -3459,7 +3460,7 @@ export function PriceCalculatorView() {
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="p-3.5 rounded border border-slate-300 bg-slate-50">
+              <div className="p-3.5 rounded border border-border bg-slate-50">
                 <span className="text-[10px] font-bold uppercase text-muted-foreground block">
                   Fixed Costs / Month
                 </span>
@@ -3468,7 +3469,7 @@ export function PriceCalculatorView() {
                 </p>
                 <span className="text-[10px] text-muted-foreground">Total monthly overhead</span>
               </div>
-              <div className="p-3.5 rounded border border-slate-300 bg-slate-50">
+              <div className="p-3.5 rounded border border-border bg-slate-50">
                 <span className="text-[10px] font-bold uppercase text-muted-foreground block">
                   Fixed Costs / Week
                 </span>
@@ -3477,7 +3478,7 @@ export function PriceCalculatorView() {
                 </p>
                 <span className="text-[10px] text-muted-foreground">Daily × {WORKING_DAYS_PER_WEEK} days</span>
               </div>
-              <div className="p-3.5 rounded border border-slate-300 bg-slate-50">
+              <div className="p-3.5 rounded border border-border bg-slate-50">
                 <span className="text-[10px] font-bold uppercase text-muted-foreground block">
                   Fixed Costs / Day
                 </span>
@@ -3486,14 +3487,14 @@ export function PriceCalculatorView() {
                 </p>
                 <span className="text-[10px] text-muted-foreground">Monthly ÷ {WORKING_DAYS_PER_MONTH} days</span>
               </div>
-              <div className="p-3.5 rounded border border-emerald-300 bg-emerald-50">
-                <span className="text-[10px] font-bold uppercase text-emerald-800 block">
+              <div className="p-3.5 rounded border border-emerald-300 dark:border-emerald-500/40 bg-emerald-50">
+                <span className="text-[10px] font-bold uppercase text-emerald-800 dark:text-emerald-300 block">
                   Profit Per Block
                 </span>
-                <p className="text-lg font-black font-mono text-emerald-950 mt-0.5">
+                <p className="text-lg font-black font-mono text-emerald-950 dark:text-emerald-200 mt-0.5">
                   {formatCurrency(breakEvenAnalysis.profitPerBlock)}
                 </p>
-                <span className="text-[10px] text-emerald-700">At {profitMarginPct}% margin</span>
+                <span className="text-[10px] text-emerald-700 dark:text-emerald-400">At {profitMarginPct}% margin</span>
               </div>
             </div>
 
@@ -3544,7 +3545,7 @@ export function PriceCalculatorView() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* Customer Quote Card */}
             <div className="app-card p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-300 pb-2.5">
+              <div className="flex items-center justify-between border-b border-border pb-2.5">
                 <h3 className="text-sm font-black uppercase text-foreground">
                   3. Customer Quote
                 </h3>
@@ -3555,7 +3556,7 @@ export function PriceCalculatorView() {
                     className={`px-2 py-1 rounded border font-bold cursor-pointer ${
                       quotePriceBasis === "delivered"
                         ? "bg-slate-900 text-white border-slate-900"
-                        : "bg-white text-slate-700 border-slate-300"
+                        : "bg-white text-foreground border-border"
                     }`}
                   >
                     Delivered
@@ -3566,7 +3567,7 @@ export function PriceCalculatorView() {
                     className={`px-2 py-1 rounded border font-bold cursor-pointer ${
                       quotePriceBasis === "exworks"
                         ? "bg-slate-900 text-white border-slate-900"
-                        : "bg-white text-slate-700 border-slate-300"
+                        : "bg-white text-foreground border-border"
                     }`}
                   >
                     Ex-Works
@@ -3605,7 +3606,7 @@ export function PriceCalculatorView() {
                 </div>
               </div>
 
-              <div className="p-3.5 rounded border border-slate-300 bg-slate-50 space-y-2 text-xs">
+              <div className="p-3.5 rounded border border-border bg-slate-50 space-y-2 text-xs">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground font-semibold">Price / Blk ({quotePriceBasis === "exworks" ? "Ex-Works" : "Delivered"}):</span>
                   <span className="font-mono font-bold">{formatCurrency(customerQuoteSummary.baseUnitPrice)}</span>
@@ -3623,7 +3624,7 @@ export function PriceCalculatorView() {
                 </div>
                 <div className="flex justify-between">
                   <span className="font-bold">Discount =</span>
-                  <span className="font-mono font-black text-emerald-700">
+                  <span className="font-mono font-black text-emerald-700 dark:text-emerald-400">
                     {customerQuoteSummary.discountPct}% (-{formatCurrency(customerQuoteSummary.discountAmount)})
                   </span>
                 </div>
@@ -3648,11 +3649,11 @@ export function PriceCalculatorView() {
                       quoteCustomerName.trim() ? `Customer: ${quoteCustomerName.trim()}` : "",
                       `Product: ${selectedHcb?.code || "HCB"} (${quotePriceBasis === "exworks" ? "Ex-Works" : "Delivered"})`,
                       `Your Qty = ${formatNumber(customerQuoteSummary.qty)} pcs`,
-                      `Base Price / Blk: ${formatCurrency(customerQuoteSummary.baseUnitPrice)}`,
-                      `Subtotal: ${formatCurrency(customerQuoteSummary.subtotal)}`,
-                      `Bulk Discount = ${customerQuoteSummary.discountPct}% (-${formatCurrency(customerQuoteSummary.discountAmount)})`,
-                      `Discounted Price / Blk: ${formatCurrency(customerQuoteSummary.discountedUnitPrice)}`,
-                      `Discounted Total = ${formatCurrency(customerQuoteSummary.discountedTotal)}`,
+                      `Base Price / Blk: ${formatExactCurrency(customerQuoteSummary.baseUnitPrice)}`,
+                      `Subtotal: ${formatExactCurrency(customerQuoteSummary.subtotal)}`,
+                      `Bulk Discount = ${customerQuoteSummary.discountPct}% (-${formatExactCurrency(customerQuoteSummary.discountAmount)})`,
+                      `Discounted Price / Blk: ${formatExactCurrency(customerQuoteSummary.discountedUnitPrice)}`,
+                      `Discounted Total = ${formatExactCurrency(customerQuoteSummary.discountedTotal)}`,
                     ]
                       .filter(Boolean)
                       .join("\n");
@@ -3667,7 +3668,7 @@ export function PriceCalculatorView() {
 
             {/* Editable Bulk Discount Table */}
             <div className="app-card p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-300 pb-2.5">
+              <div className="flex items-center justify-between border-b border-border pb-2.5">
                 <div>
                   <h3 className="text-sm font-black uppercase text-foreground">
                     4. Bulk Discount Tiers
@@ -3679,15 +3680,15 @@ export function PriceCalculatorView() {
                 <button
                   type="button"
                   onClick={() => setBulkDiscountTiers(DEFAULT_BULK_DISCOUNT_TIERS)}
-                  className="px-2 py-1 rounded border border-slate-300 text-[11px] font-bold hover:bg-slate-100 cursor-pointer"
+                  className="px-2 py-1 rounded border border-border text-[11px] font-bold hover:bg-slate-100 cursor-pointer"
                 >
                   Reset %
                 </button>
               </div>
 
-              <div className="overflow-x-auto border border-slate-300 rounded">
+              <div className="overflow-x-auto border border-border rounded">
                 <table className="w-full text-xs">
-                  <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-300 text-[10px] uppercase">
+                  <thead className="bg-slate-100 text-foreground font-bold border-b border-border text-[10px] uppercase">
                     <tr>
                       <th className="p-2.5 text-left">Min</th>
                       <th className="p-2.5 text-left">Max</th>
@@ -3740,7 +3741,7 @@ export function PriceCalculatorView() {
 
           {/* 5. PROFIT OPTIMIZER */}
           <div className="app-card p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300 pb-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-2.5">
               <div>
                 <h3 className="text-sm font-black uppercase text-foreground">
                   5. Profit Optimizer
@@ -3764,7 +3765,7 @@ export function PriceCalculatorView() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
-              <div className="p-3.5 rounded border border-slate-300 bg-slate-50">
+              <div className="p-3.5 rounded border border-border bg-slate-50">
                 <span className="text-[10px] font-bold uppercase text-muted-foreground block">
                   Required Daily Profit
                 </span>
@@ -3773,7 +3774,7 @@ export function PriceCalculatorView() {
                 </p>
                 <span className="text-[10px] text-muted-foreground">Target ÷ {WORKING_DAYS_PER_MONTH} days</span>
               </div>
-              <div className="p-3.5 rounded border border-slate-300 bg-slate-50">
+              <div className="p-3.5 rounded border border-border bg-slate-50">
                 <span className="text-[10px] font-bold uppercase text-muted-foreground block">
                   Needed Output (At {profitMarginPct}%)
                 </span>
@@ -3784,7 +3785,7 @@ export function PriceCalculatorView() {
                 </p>
                 <span className="text-[10px] text-muted-foreground">To reach monthly target</span>
               </div>
-              <div className="p-3.5 rounded border border-slate-300 bg-slate-50">
+              <div className="p-3.5 rounded border border-border bg-slate-50">
                 <span className="text-[10px] font-bold uppercase text-muted-foreground block">
                   Needed Margin (At {formatNumber(productionBlocks)} pcs)
                 </span>
@@ -3800,7 +3801,7 @@ export function PriceCalculatorView() {
               <div
                 className={`p-3.5 rounded border ${
                   customerQuoteSummary.postDiscountProfitPerBlock >= 0
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-950"
+                    ? "border-emerald-300 dark:border-emerald-500/40 bg-emerald-50 text-emerald-950 dark:text-emerald-200"
                     : "border-rose-300 bg-rose-50 text-rose-950"
                 }`}
               >
@@ -3816,9 +3817,9 @@ export function PriceCalculatorView() {
               </div>
             </div>
 
-            <div className="overflow-x-auto border border-slate-300 rounded">
+            <div className="overflow-x-auto border border-border rounded">
               <table className="w-full text-xs">
-                <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-300 text-[10px] uppercase">
+                <thead className="bg-slate-100 text-foreground font-bold border-b border-border text-[10px] uppercase">
                   <tr>
                     <th className="p-2.5 text-left">Production Boost</th>
                     <th className="p-2.5 text-right">Daily Output</th>
@@ -3838,13 +3839,13 @@ export function PriceCalculatorView() {
                       <td className="p-2.5 text-right font-mono">{formatNumber(row.newBlocks)} pcs</td>
                       <td className="p-2.5 text-right font-mono">{formatCurrency(row.newCostPerBlock)}</td>
                       <td className="p-2.5 text-right font-mono font-bold">{formatCurrency(row.newProfitPerBlock)}</td>
-                      <td className="p-2.5 text-right font-mono font-bold text-emerald-700">
+                      <td className="p-2.5 text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">
                         {formatCurrency(row.newDailyProfit)}
                       </td>
                       <td className="p-2.5 text-right font-mono font-black">
                         {formatCurrency(row.newMonthlyProfit)}
                       </td>
-                      <td className="p-2.5 text-right font-mono font-bold text-emerald-700">
+                      <td className="p-2.5 text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">
                         {row.incPct === 0 ? "—" : `+${formatCurrency(row.gainMonthly)}`}
                       </td>
                     </tr>
@@ -3861,13 +3862,13 @@ export function PriceCalculatorView() {
       {/* History Modal */}
       {historyModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 print:hidden">
-          <div className="bg-white rounded border border-slate-300 max-w-2xl w-full p-6 space-y-4 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-300 pb-3">
+          <div className="app-card glass-popup rounded border border-border max-w-2xl w-full p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <h2 className="text-base font-black uppercase text-foreground">Saved Calculation History</h2>
               <button
                 type="button"
                 onClick={() => setHistoryModalOpen(false)}
-                className="px-2.5 py-1 rounded border border-slate-300 bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200 cursor-pointer"
+                className="px-2.5 py-1 rounded border border-border bg-slate-100 text-xs font-bold text-foreground hover:bg-slate-200 cursor-pointer"
               >
                 Close
               </button>
@@ -3879,19 +3880,19 @@ export function PriceCalculatorView() {
                 <p className="text-xs text-muted-foreground">Click "Save to History" to store calculation quotes here.</p>
               </div>
             ) : (
-              <div className="space-y-3 divide-y divide-slate-200">
+              <div className="space-y-3 divide-y divide-border">
                 {sortByDateOrder(savedCalculations, (c) => c.date, "desc").map((item) => (
                   <div key={item.id} className="pt-3 first:pt-0 flex items-center justify-between gap-4">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-black uppercase text-slate-900">{item.hcbName}</span>
+                        <span className="text-xs font-black uppercase text-foreground">{item.hcbName}</span>
                         <span className="text-[11px] text-muted-foreground">Date: {item.date}</span>
                       </div>
-                      <div className="text-xs text-slate-700 flex flex-wrap gap-x-4">
-                        <span>Output: <strong>{formatNumber(item.dailyProduction)} pcs</strong></span>
-                        <span>Cost/Block: <strong>{formatCurrency(item.costPerBlock)}</strong></span>
-                        <span>Ex-Works: <strong>{formatCurrency(item.exWorksPrice)}</strong></span>
-                        <span>Monthly Profit: <strong className="text-emerald-700">{formatCurrency(item.monthlyProfit)}</strong></span>
+                      <div className="text-xs text-muted-foreground flex flex-wrap gap-x-4">
+                        <span>Output: <strong className="text-foreground">{formatNumber(item.dailyProduction)} pcs</strong></span>
+                        <span>Cost/Block: <strong className="text-foreground">{formatCurrency(item.costPerBlock)}</strong></span>
+                        <span>Ex-Works: <strong className="text-foreground">{formatCurrency(item.exWorksPrice)}</strong></span>
+                        <span>Monthly Profit: <strong className="text-emerald-700 dark:text-emerald-400">{formatCurrency(item.monthlyProfit)}</strong></span>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">

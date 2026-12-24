@@ -11,7 +11,7 @@ namespace App.Desktop.Database;
 /// </summary>
 public static class DatabaseSchema
 {
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
 
     /// <summary>
     /// All 21 core manufacturing & accounting domain tables.
@@ -670,6 +670,8 @@ public static class DatabaseSchema
         EnsureColumnExists(conn, tx, "labour_payments", "items_json", "TEXT DEFAULT '[]'");
         EnsureColumnExists(conn, tx, "company_settings", "raw_json", "TEXT NOT NULL DEFAULT '{}'");
 
+        ApplyLookupIndexes(conn, tx);
+
         using (var migCmd = conn.CreateCommand())
         {
             migCmd.Transaction = tx;
@@ -682,6 +684,117 @@ public static class DatabaseSchema
         }
 
         tx.Commit();
+    }
+
+    private static void ApplyLookupIndexes(SqliteConnection conn, SqliteTransaction tx)
+    {
+        ExecuteNonQuery(conn, tx, @"
+            -- Customers: case-insensitive name, phone, TIN
+            CREATE INDEX IF NOT EXISTS idx_customers_name_nocase ON customers(name COLLATE NOCASE);
+            CREATE INDEX IF NOT EXISTS idx_customers_phone ON customers(phone);
+            CREATE INDEX IF NOT EXISTS idx_customers_tin ON customers(tin);
+
+            -- Orders: customer name, order number, linked invoice, created timestamp
+            CREATE INDEX IF NOT EXISTS idx_orders_customer_name ON orders(customer_name COLLATE NOCASE);
+            CREATE INDEX IF NOT EXISTS idx_orders_number ON orders(order_number);
+            CREATE INDEX IF NOT EXISTS idx_orders_sale_invoice_no ON orders(sale_invoice_no);
+            CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at);
+
+            -- Productions: timestamp, machine, block type
+            CREATE INDEX IF NOT EXISTS idx_productions_created_at ON productions(created_at);
+            CREATE INDEX IF NOT EXISTS idx_productions_machine ON productions(machine_id);
+            CREATE INDEX IF NOT EXISTS idx_productions_hcb_type ON productions(hcb_type_id);
+
+            -- Sales: invoice dates, invoice/FS numbers, customer name, created timestamp
+            CREATE INDEX IF NOT EXISTS idx_sales_invoice_no ON sales(invoice_no);
+            CREATE INDEX IF NOT EXISTS idx_sales_fs_no ON sales(fs_no);
+            CREATE INDEX IF NOT EXISTS idx_sales_wht_fs_no ON sales(wht_fs_no);
+            CREATE INDEX IF NOT EXISTS idx_sales_tax_invoice_date ON sales(tax_invoice_date);
+            CREATE INDEX IF NOT EXISTS idx_sales_customer_name ON sales(customer_name COLLATE NOCASE);
+            CREATE INDEX IF NOT EXISTS idx_sales_customer_date ON sales(customer_id, date DESC);
+            CREATE INDEX IF NOT EXISTS idx_sales_created_at ON sales(created_at);
+
+            -- Customer Payments & Receipts: receipt timestamp, batch, reference numbers
+            CREATE INDEX IF NOT EXISTS idx_payments_created_at ON payments(created_at);
+            CREATE INDEX IF NOT EXISTS idx_payments_batch ON payments(batch_id);
+            CREATE INDEX IF NOT EXISTS idx_payments_ref_no ON payments(reference_no);
+            CREATE INDEX IF NOT EXISTS idx_payments_ref_number ON payments(reference_number);
+
+            -- Material & Pumice Purchases: supplier/owner name, status, timestamp
+            CREATE INDEX IF NOT EXISTS idx_material_purchases_supplier ON material_purchases(supplier_name COLLATE NOCASE);
+            CREATE INDEX IF NOT EXISTS idx_material_purchases_status ON material_purchases(payment_status);
+            CREATE INDEX IF NOT EXISTS idx_material_purchases_created_at ON material_purchases(created_at);
+
+            CREATE INDEX IF NOT EXISTS idx_pumice_purchases_owner ON pumice_purchases(owner_name COLLATE NOCASE);
+            CREATE INDEX IF NOT EXISTS idx_pumice_purchases_status ON pumice_purchases(payment_status);
+            CREATE INDEX IF NOT EXISTS idx_pumice_purchases_created_at ON pumice_purchases(created_at);
+
+            -- Supplier Payments: supplier name, purchase link, receipt timestamp, reference
+            CREATE INDEX IF NOT EXISTS idx_supplier_payments_supplier ON supplier_payments(supplier_name COLLATE NOCASE);
+            CREATE INDEX IF NOT EXISTS idx_supplier_payments_purchase ON supplier_payments(purchase_id);
+            CREATE INDEX IF NOT EXISTS idx_supplier_payments_batch ON supplier_payments(batch_id);
+            CREATE INDEX IF NOT EXISTS idx_supplier_payments_ref_no ON supplier_payments(reference_no);
+            CREATE INDEX IF NOT EXISTS idx_supplier_payments_created_at ON supplier_payments(created_at);
+
+            -- Cement & HCB Inventory Transactions
+            CREATE INDEX IF NOT EXISTS idx_cement_tx_ref ON cement_transactions(ref_id);
+            CREATE INDEX IF NOT EXISTS idx_cement_tx_created_at ON cement_transactions(created_at);
+            CREATE INDEX IF NOT EXISTS idx_cement_other_uses_date ON cement_other_uses(date);
+            CREATE INDEX IF NOT EXISTS idx_cement_other_uses_created_at ON cement_other_uses(created_at);
+            CREATE INDEX IF NOT EXISTS idx_hcb_tx_type_date ON hcb_transactions(hcb_type_id, date);
+            CREATE INDEX IF NOT EXISTS idx_hcb_tx_ref ON hcb_transactions(ref_id);
+            CREATE INDEX IF NOT EXISTS idx_hcb_tx_created_at ON hcb_transactions(created_at);
+
+            -- Expenses & Labour Payments: receipt no, voucher no, worker name, timestamps
+            CREATE INDEX IF NOT EXISTS idx_expenses_type ON expenses(expense_type);
+            CREATE INDEX IF NOT EXISTS idx_expenses_receipt_no ON expenses(receipt_no);
+            CREATE INDEX IF NOT EXISTS idx_expenses_created_at ON expenses(created_at);
+            CREATE INDEX IF NOT EXISTS idx_labour_payments_worker ON labour_payments(worker_name COLLATE NOCASE);
+            CREATE INDEX IF NOT EXISTS idx_labour_payments_voucher ON labour_payments(voucher_no);
+            CREATE INDEX IF NOT EXISTS idx_labour_payments_created_at ON labour_payments(created_at);
+
+            -- Tax & VAT Ledgers: invoice dates, invoice/FS numbers, supplier/customer names
+            CREATE INDEX IF NOT EXISTS idx_vat_purchases_date ON vat_purchases(date);
+            CREATE INDEX IF NOT EXISTS idx_vat_purchases_supplier ON vat_purchases(supplier_name COLLATE NOCASE);
+            CREATE INDEX IF NOT EXISTS idx_vat_purchases_invoice_no ON vat_purchases(invoice_no);
+            CREATE INDEX IF NOT EXISTS idx_vat_purchases_fs_no ON vat_purchases(fs_no);
+
+            CREATE INDEX IF NOT EXISTS idx_payroll_taxes_date ON payroll_taxes(date);
+            CREATE INDEX IF NOT EXISTS idx_payroll_taxes_period ON payroll_taxes(period);
+
+            CREATE INDEX IF NOT EXISTS idx_tax_settlements_date ON tax_settlements(date);
+            CREATE INDEX IF NOT EXISTS idx_tax_settlements_type ON tax_settlements(tax_type);
+            CREATE INDEX IF NOT EXISTS idx_tax_settlements_ref_no ON tax_settlements(reference_no);
+
+            CREATE INDEX IF NOT EXISTS idx_manual_vat_sales_date ON manual_vat_sales(date);
+            CREATE INDEX IF NOT EXISTS idx_manual_vat_sales_invoice_no ON manual_vat_sales(invoice_no);
+            CREATE INDEX IF NOT EXISTS idx_manual_vat_sales_fs_no ON manual_vat_sales(fs_no);
+            CREATE INDEX IF NOT EXISTS idx_manual_vat_sales_customer_name ON manual_vat_sales(customer_name COLLATE NOCASE);
+
+            -- Audit Logs, Transfers & Pumice Transactions
+            CREATE INDEX IF NOT EXISTS idx_audit_logs_module ON audit_logs(module);
+            CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON audit_logs(action);
+            CREATE INDEX IF NOT EXISTS idx_internal_transfers_date ON internal_transfers(date);
+            CREATE INDEX IF NOT EXISTS idx_internal_transfers_created_at ON internal_transfers(created_at);
+            CREATE INDEX IF NOT EXISTS idx_pumice_tx_date ON pumice_transactions(date);
+            CREATE INDEX IF NOT EXISTS idx_pumice_tx_ref ON pumice_transactions(ref_id);
+            CREATE INDEX IF NOT EXISTS idx_pumice_tx_created_at ON pumice_transactions(created_at);
+
+            -- Proforma Invoices, Official Letters & Supply Agreements
+            CREATE INDEX IF NOT EXISTS idx_proforma_date ON proforma_invoices(date);
+            CREATE INDEX IF NOT EXISTS idx_proforma_no ON proforma_invoices(proforma_no);
+            CREATE INDEX IF NOT EXISTS idx_proforma_customer_id ON proforma_invoices(customer_id);
+            CREATE INDEX IF NOT EXISTS idx_proforma_customer_name ON proforma_invoices(customer_name COLLATE NOCASE);
+
+            CREATE INDEX IF NOT EXISTS idx_official_letters_date ON official_letters(date);
+            CREATE INDEX IF NOT EXISTS idx_official_letters_ref_no ON official_letters(ref_no);
+            CREATE INDEX IF NOT EXISTS idx_official_letters_recipient ON official_letters(recipient_name COLLATE NOCASE);
+
+            CREATE INDEX IF NOT EXISTS idx_supply_agreements_date ON supply_agreements(date);
+            CREATE INDEX IF NOT EXISTS idx_supply_agreements_contract_no ON supply_agreements(contract_no);
+            CREATE INDEX IF NOT EXISTS idx_supply_agreements_customer_id ON supply_agreements(customer_id);
+            CREATE INDEX IF NOT EXISTS idx_supply_agreements_customer_name ON supply_agreements(customer_name COLLATE NOCASE);
+        ");
     }
 
     private static void ExecuteNonQuery(SqliteConnection conn, SqliteTransaction tx, string sql)

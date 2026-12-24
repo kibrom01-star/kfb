@@ -9,6 +9,7 @@ import { EthiopianDateInput } from "../common/EthiopianDateInput";
 import {
   copyReceiptText,
   formatCurrency,
+  formatExactCurrency,
   formatDate,
   formatDateWithDay,
   formatGregorianDate,
@@ -782,11 +783,11 @@ export function WeeklyReportView({
     const lines = [
       `${companyName.toUpperCase()} — ${periodLabels.printReportUpper}`,
       `${periodLabels.periodWord}: ${activePeriodHeadline}`,
-      `${t("Status", "ሁኔታ")}: ${profitLoss.isProfit ? t("NET PROFIT", "ንጹህ ትርፍ") : t("NET LOSS", "ንጹህ ኪሳራ")} (${profitLoss.netProfitLoss >= 0 ? "+" : "-"}${formatCurrency(Math.abs(profitLoss.netProfitLoss))})`,
-      `${t("Revenue", "ገቢ")}: ${formatCurrency(profitLoss.revenue)} | ${t("Total Costs", "ጠቅላላ ወጪ")}: ${formatCurrency(profitLoss.totalCosts)}`,
-      `${t("Customer Receivables", "የደንበኞች ቀሪ")}: ${formatCurrency(outstandingTotal)} | ${t("Supplier Payables", "የአቅራቢዎች ዕዳ")}: ${formatCurrency(totalSupplierPayablesAllTime)}`,
-      `${t("Cash + Transfer Collected", "በጥሬ ገንዘብ እና ባንክ የተሰበሰበ")}: ${formatCurrency(report.sales.totalCollected)} (${t("Cash", "ጥሬ ገንዘብ")}: ${formatCurrency(report.sales.cashCollected)} | ${t("Transfer", "ባንክ")}: ${formatCurrency(report.sales.transferCollected)})`,
-      `${t("Total Cost/Block", "ጠቅላላ ወጪ/ብሎክ")}: ${unitEconomics.totalCostPerBlock !== null ? formatCurrency(unitEconomics.totalCostPerBlock) : "—"} | ${t("Cement Cost/Block", "የሲሚንቶ ወጪ/ብሎክ")}: ${unitEconomics.cementCostPerBlock !== null ? formatCurrency(unitEconomics.cementCostPerBlock) : "—"} | ${t("Pumice Cost/Block", "የፑምሚስ ወጪ/ብሎክ")}: ${unitEconomics.pumiceCostPerBlock !== null ? formatCurrency(unitEconomics.pumiceCostPerBlock) : "—"} | ${t("Avg Selling Price", "አማካይ የሽያጭ ዋጋ")}: ${unitEconomics.avgSellingPrice !== null ? formatCurrency(unitEconomics.avgSellingPrice) : "—"}`,
+      `${t("Status", "ሁኔታ")}: ${profitLoss.isProfit ? t("NET PROFIT", "ንጹህ ትርፍ") : t("NET LOSS", "ንጹህ ኪሳራ")} (${profitLoss.netProfitLoss >= 0 ? "+" : "-"}${formatExactCurrency(Math.abs(profitLoss.netProfitLoss))})`,
+      `${t("Revenue", "ገቢ")}: ${formatExactCurrency(profitLoss.revenue)} | ${t("Total Costs", "ጠቅላላ ወጪ")}: ${formatExactCurrency(profitLoss.totalCosts)}`,
+      `${t("Customer Receivables", "የደንበኞች ቀሪ")}: ${formatExactCurrency(outstandingTotal)} | ${t("Supplier Payables", "የአቅራቢዎች ዕዳ")}: ${formatExactCurrency(totalSupplierPayablesAllTime)}`,
+      `${t("Cash + Transfer Collected", "በጥሬ ገንዘብ እና ባንክ የተሰበሰበ")}: ${formatExactCurrency(report.sales.totalCollected)} (${t("Cash", "ጥሬ ገንዘብ")}: ${formatExactCurrency(report.sales.cashCollected)} | ${t("Transfer", "ባንክ")}: ${formatExactCurrency(report.sales.transferCollected)})`,
+      `${t("Total Cost/Block", "ጠቅላላ ወጪ/ብሎክ")}: ${unitEconomics.totalCostPerBlock !== null ? formatExactCurrency(unitEconomics.totalCostPerBlock) : "—"} | ${t("Cement Cost/Block", "የሲሚንቶ ወጪ/ብሎክ")}: ${unitEconomics.cementCostPerBlock !== null ? formatExactCurrency(unitEconomics.cementCostPerBlock) : "—"} | ${t("Pumice Cost/Block", "የፑምሚስ ወጪ/ብሎክ")}: ${unitEconomics.pumiceCostPerBlock !== null ? formatExactCurrency(unitEconomics.pumiceCostPerBlock) : "—"} | ${t("Avg Selling Price", "አማካይ የሽያጭ ዋጋ")}: ${unitEconomics.avgSellingPrice !== null ? formatExactCurrency(unitEconomics.avgSellingPrice) : "—"}`,
       `${t("Selling Price Check", "የሽያጭ ዋጋ ትርፋማነት")}: ${
         unitEconomics.isSellingPriceProfitable === true
           ? t("PROFITABLE", "አትራፊ ነው")
@@ -796,12 +797,12 @@ export function WeeklyReportView({
       }`,
       `${t("1 Trip Pumice Produces", "1 መኪና ፑምሚስ የሚያመርተው")}: ${unitEconomics.blocksPerPumiceTrip !== null ? `${formatNumber(Math.round(unitEconomics.blocksPerPumiceTrip))} ${blkUnit}` : "—"}`,
       `${t("Cement/Block", "ሲሚንቶ/ብሎክ")}: ${unitEconomics.cementBagsPerBlock !== null ? `${unitEconomics.cementBagsPerBlock.toFixed(3)} ${t("bags", "ከረጢት")}` : "—"}`,
-      `${t("Labour/Block", "ጉልበት/ብሎክ")}: ${unitEconomics.labourPerBlock !== null ? formatCurrency(unitEconomics.labourPerBlock) : "—"}`,
-      `${t("Salary/Block", "ደመወዝ/ብሎክ")}: ${unitEconomics.officeAdminSalaryPerBlock !== null ? formatCurrency(unitEconomics.officeAdminSalaryPerBlock) : "—"}`,
-      `${t("Electricity/Block", "ኤሌክትሪክ/ብሎክ")}: ${unitEconomics.electricityPerBlock !== null ? formatCurrency(unitEconomics.electricityPerBlock) : "—"}`,
-      `${t("Land Rent/Block", "የመሬት ኪራይ/ብሎክ")}: ${unitEconomics.landRentPerBlock !== null ? formatCurrency(unitEconomics.landRentPerBlock) : "—"}`,
-      `${t("Expense/Block", "ወጪ/ብሎክ")}: ${unitEconomics.expensePerBlock !== null ? formatCurrency(unitEconomics.expensePerBlock) : "—"}`,
-      `${t("Tax/Block", "ታክስ/ብሎክ")}: ${unitEconomics.taxPerBlock !== null ? formatCurrency(unitEconomics.taxPerBlock) : "—"}`,
+      `${t("Labour/Block", "ጉልበት/ብሎክ")}: ${unitEconomics.labourPerBlock !== null ? formatExactCurrency(unitEconomics.labourPerBlock) : "—"}`,
+      `${t("Salary/Block", "ደመወዝ/ብሎክ")}: ${unitEconomics.officeAdminSalaryPerBlock !== null ? formatExactCurrency(unitEconomics.officeAdminSalaryPerBlock) : "—"}`,
+      `${t("Electricity/Block", "ኤሌክትሪክ/ብሎክ")}: ${unitEconomics.electricityPerBlock !== null ? formatExactCurrency(unitEconomics.electricityPerBlock) : "—"}`,
+      `${t("Land Rent/Block", "የመሬት ኪራይ/ብሎክ")}: ${unitEconomics.landRentPerBlock !== null ? formatExactCurrency(unitEconomics.landRentPerBlock) : "—"}`,
+      `${t("Expense/Block", "ወጪ/ብሎክ")}: ${unitEconomics.expensePerBlock !== null ? formatExactCurrency(unitEconomics.expensePerBlock) : "—"}`,
+      `${t("Tax/Block", "ታክስ/ብሎክ")}: ${unitEconomics.taxPerBlock !== null ? formatExactCurrency(unitEconomics.taxPerBlock) : "—"}`,
       `${periodLabels.vsPrevShort} ${formatDate(comparison.previousWeekStart)}–${formatDate(comparison.previousWeekEnd)}:`,
       `  • ${t("Blocks/Trip", "ብሎክ/መኪና")}: ${statusBadgeLabel(wowTrip.status)} (${formatMetricDelta(wowTrip)})`,
       `  • ${t("Cost/Block", "ወጪ/ብሎክ")}: ${statusBadgeLabel(wowCost.status)} (${formatMetricDelta(wowCost)})`,
@@ -2650,7 +2651,7 @@ export function WeeklyReportView({
                       <span className="text-xs font-mono font-black text-slate-950">
                         {profitLoss.isProfit ? t("NET PROFIT", "ንጹህ ትርፍ") : t("NET LOSS", "ንጹህ ኪሳራ")}:{" "}
                         {profitLoss.netProfitLoss >= 0 ? "+" : "-"}
-                        {formatCurrency(Math.abs(profitLoss.netProfitLoss))}
+                        {formatExactCurrency(Math.abs(profitLoss.netProfitLoss))}
                         {profitLoss.marginPct !== null
                           ? ` (${profitLoss.marginPct.toFixed(1)}% ${t("margin", "የትርፍ መጠን")})`
                           : ""}
@@ -2678,7 +2679,7 @@ export function WeeklyReportView({
                             {report.sales.invoicesCount} {t("sales", "ሽያጮች")})
                           </td>
                           <td className="p-1.5 text-right font-mono font-bold">
-                            +{formatCurrency(profitLoss.blockSalesRevenue)}
+                            +{formatExactCurrency(profitLoss.blockSalesRevenue)}
                           </td>
                         </tr>
                         {profitLoss.manualVatRevenue > 0 && (
@@ -2690,7 +2691,7 @@ export function WeeklyReportView({
                               {report.manualVatSales.count} {t("VAT entries", "የቫት መዝገቦች")}
                             </td>
                             <td className="p-1.5 text-right font-mono font-bold">
-                              +{formatCurrency(profitLoss.manualVatRevenue)}
+                              +{formatExactCurrency(profitLoss.manualVatRevenue)}
                             </td>
                           </tr>
                         )}
@@ -2703,7 +2704,7 @@ export function WeeklyReportView({
                             {report.cementPurchases.totalQuintals.toFixed(1)} {t("Qtl", "ኩንታል")})
                           </td>
                           <td className="p-1.5 text-right font-mono">
-                            -{formatCurrency(profitLoss.cementPurchaseCost)}
+                            -{formatExactCurrency(profitLoss.cementPurchaseCost)}
                           </td>
                         </tr>
                         <tr>
@@ -2717,7 +2718,7 @@ export function WeeklyReportView({
                               : t("trips", "መኪናዎች")}
                           </td>
                           <td className="p-1.5 text-right font-mono">
-                            -{formatCurrency(profitLoss.pumicePurchaseCost)}
+                            -{formatExactCurrency(profitLoss.pumicePurchaseCost)}
                           </td>
                         </tr>
                         {profitLoss.otherMaterialPurchaseCost > 0 && (
@@ -2730,7 +2731,7 @@ export function WeeklyReportView({
                               {t("deliveries", "ማድረሻዎች")}
                             </td>
                             <td className="p-1.5 text-right font-mono">
-                              -{formatCurrency(profitLoss.otherMaterialPurchaseCost)}
+                              -{formatExactCurrency(profitLoss.otherMaterialPurchaseCost)}
                             </td>
                           </tr>
                         )}
@@ -2742,7 +2743,7 @@ export function WeeklyReportView({
                             {report.labourPayments.paymentsCount} {t("payroll entries", "የክፍያ መዝገቦች")}
                           </td>
                           <td className="p-1.5 text-right font-mono">
-                            -{formatCurrency(profitLoss.labourCost)}
+                            -{formatExactCurrency(profitLoss.labourCost)}
                           </td>
                         </tr>
                         <tr>
@@ -2753,7 +2754,7 @@ export function WeeklyReportView({
                             {report.expenses.count} {t("expense entries", "የወጪ መዝገቦች")}
                           </td>
                           <td className="p-1.5 text-right font-mono">
-                            -{formatCurrency(profitLoss.expenseCost)}
+                            -{formatExactCurrency(profitLoss.expenseCost)}
                           </td>
                         </tr>
                         {profitLoss.vatPurchaseCost > 0 && (
@@ -2765,7 +2766,7 @@ export function WeeklyReportView({
                               {report.vatPurchases.paidCount} {t("paid VAT purchases", "የተከፈሉ የቫት ግዢዎች")}
                             </td>
                             <td className="p-1.5 text-right font-mono">
-                              -{formatCurrency(profitLoss.vatPurchaseCost)}
+                              -{formatExactCurrency(profitLoss.vatPurchaseCost)}
                             </td>
                           </tr>
                         )}
@@ -2777,7 +2778,7 @@ export function WeeklyReportView({
                             {report.taxSettlements.count} {t("tax payments", "የታክስ ክፍያዎች")}
                           </td>
                           <td className="p-1.5 text-right font-mono">
-                            -{formatCurrency(profitLoss.taxCost)}
+                            -{formatExactCurrency(profitLoss.taxCost)}
                           </td>
                         </tr>
                       </tbody>
@@ -2788,7 +2789,7 @@ export function WeeklyReportView({
                           </td>
                           <td className="p-1.5 text-right font-mono">
                             {profitLoss.netProfitLoss >= 0 ? "+" : "-"}
-                            {formatCurrency(Math.abs(profitLoss.netProfitLoss))}
+                            {formatExactCurrency(Math.abs(profitLoss.netProfitLoss))}
                           </td>
                         </tr>
                       </tfoot>
@@ -2807,13 +2808,13 @@ export function WeeklyReportView({
                             {t("Customer Receivables", "የደንበኞች ቀሪ")}
                           </td>
                           <td className="p-1.5 font-mono font-bold border-r border-slate-400">
-                            {formatCurrency(outstandingTotal)}
+                            {formatExactCurrency(outstandingTotal)}
                           </td>
                           <td className="p-1.5 font-bold border-r border-slate-300">
                             {t("Supplier Payables", "የአቅራቢዎች ዕዳ")}
                           </td>
                           <td className="p-1.5 font-mono font-bold">
-                            {formatCurrency(totalSupplierPayablesAllTime)}
+                            {formatExactCurrency(totalSupplierPayablesAllTime)}
                           </td>
                         </tr>
                         <tr>
@@ -2821,14 +2822,14 @@ export function WeeklyReportView({
                             {t("Cash Received", "በጥሬ ገንዘብ የተሰበሰበ")}
                           </td>
                           <td className="p-1.5 font-mono font-bold border-r border-slate-400">
-                            {formatCurrency(report.sales.cashCollected)}
+                            {formatExactCurrency(report.sales.cashCollected)}
                           </td>
                           <td className="p-1.5 font-bold border-r border-slate-300">
                             {t("Transfer Received", "በባንክ ዝውውር የተሰበሰበ")}
                           </td>
                           <td className="p-1.5 font-mono font-bold">
-                            {formatCurrency(report.sales.transferCollected)} ({t("Total", "ድምር")}:{" "}
-                            {formatCurrency(report.sales.totalCollected)})
+                            {formatExactCurrency(report.sales.transferCollected)} ({t("Total", "ድምር")}:{" "}
+                            {formatExactCurrency(report.sales.totalCollected)})
                           </td>
                         </tr>
                       </tbody>
@@ -2852,7 +2853,7 @@ export function WeeklyReportView({
                                   {c.name}
                                 </td>
                                 <td className="p-1.5 text-right font-mono font-bold">
-                                  {formatCurrency(c.balance)}
+                                  {formatExactCurrency(c.balance)}
                                 </td>
                               </tr>
                             ))}
@@ -2875,7 +2876,7 @@ export function WeeklyReportView({
                               <tr key={`p-vend-${idx}`}>
                                 <td className="p-1.5 font-bold border-r border-slate-300">{v.name}</td>
                                 <td className="p-1.5 text-right font-mono font-bold">
-                                  {formatCurrency(v.balance)}
+                                  {formatExactCurrency(v.balance)}
                                 </td>
                               </tr>
                             ))}
@@ -2897,34 +2898,34 @@ export function WeeklyReportView({
                       <p className="font-black uppercase">
                         {t("Verdict", "ውጤት")}:{" "}
                         {unitEconomics.isSellingPriceProfitable === true
-                          ? `${t("PROFITABLE", "አትራፊ ነው")} (+${formatCurrency(unitEconomics.profitPerBlock || 0)}/${blkUnit} · ${unitEconomics.sellingPriceMarginPct?.toFixed(1)}% ${t("margin", "ትርፍ")})`
+                          ? `${t("PROFITABLE", "አትራፊ ነው")} (+${formatExactCurrency(unitEconomics.profitPerBlock || 0)}/${blkUnit} · ${unitEconomics.sellingPriceMarginPct?.toFixed(1)}% ${t("margin", "ትርፍ")})`
                           : unitEconomics.isSellingPriceProfitable === false
-                          ? `${t("NOT PROFITABLE", "አትራፊ አይደለም")} (-${formatCurrency(Math.abs(unitEconomics.profitPerBlock || 0))}/${blkUnit} ${t("below cost", "ከወጪ በታች")})`
+                          ? `${t("NOT PROFITABLE", "አትራፊ አይደለም")} (-${formatExactCurrency(Math.abs(unitEconomics.profitPerBlock || 0))}/${blkUnit} ${t("below cost", "ከወጪ በታች")})`
                           : t("PENDING DATA", "መረጃ በመጠበቅ ላይ")}
                       </p>
                       <p className="font-mono">
                         {t("Avg Selling Price", "አማካይ የሽያጭ ዋጋ")}:{" "}
                         <strong>
                           {unitEconomics.avgSellingPrice !== null
-                            ? formatCurrency(unitEconomics.avgSellingPrice)
+                            ? formatExactCurrency(unitEconomics.avgSellingPrice)
                             : "—"}
                         </strong>{" "}
                         | {t("Total Cost / Block", "ጠቅላላ ወጪ / ብሎክ")}:{" "}
                         <strong>
                           {unitEconomics.totalCostPerBlock !== null
-                            ? formatCurrency(unitEconomics.totalCostPerBlock)
+                            ? formatExactCurrency(unitEconomics.totalCostPerBlock)
                             : "—"}
                         </strong>{" "}
                         | {t("Break-Even", "ያለኪሳራ መሸጫ")}:{" "}
                         <strong>
                           {unitEconomics.breakEvenSellingPrice !== null
-                            ? formatCurrency(unitEconomics.breakEvenSellingPrice)
+                            ? formatExactCurrency(unitEconomics.breakEvenSellingPrice)
                             : "—"}
                         </strong>{" "}
                         | {t("20% Target", "የ20% ትርፍ ዒላማ")}:{" "}
                         <strong>
                           {unitEconomics.targetPrice20PctMargin !== null
-                            ? formatCurrency(unitEconomics.targetPrice20PctMargin)
+                            ? formatExactCurrency(unitEconomics.targetPrice20PctMargin)
                             : "—"}
                         </strong>
                       </p>
@@ -2945,7 +2946,7 @@ export function WeeklyReportView({
                           </td>
                           <td className="p-1.5 font-mono font-bold">
                             {unitEconomics.pumiceCostPerBlock !== null
-                              ? formatCurrency(unitEconomics.pumiceCostPerBlock)
+                              ? formatExactCurrency(unitEconomics.pumiceCostPerBlock)
                               : "—"}
                           </td>
                         </tr>
@@ -2963,7 +2964,7 @@ export function WeeklyReportView({
                           </td>
                           <td className="p-1.5 font-mono font-bold">
                             {unitEconomics.cementCostPerBlock !== null
-                              ? formatCurrency(unitEconomics.cementCostPerBlock)
+                              ? formatExactCurrency(unitEconomics.cementCostPerBlock)
                               : "—"}
                           </td>
                         </tr>
@@ -2973,7 +2974,7 @@ export function WeeklyReportView({
                           </td>
                           <td className="p-1.5 font-mono font-bold border-r border-slate-400">
                             {unitEconomics.labourPerBlock !== null
-                              ? formatCurrency(unitEconomics.labourPerBlock)
+                              ? formatExactCurrency(unitEconomics.labourPerBlock)
                               : "—"}
                           </td>
                           <td className="p-1.5 font-bold border-r border-slate-300">
@@ -2981,7 +2982,7 @@ export function WeeklyReportView({
                           </td>
                           <td className="p-1.5 font-mono font-bold">
                             {unitEconomics.officeAdminSalaryPerBlock !== null
-                              ? formatCurrency(unitEconomics.officeAdminSalaryPerBlock)
+                              ? formatExactCurrency(unitEconomics.officeAdminSalaryPerBlock)
                               : "—"}
                           </td>
                         </tr>
@@ -2991,7 +2992,7 @@ export function WeeklyReportView({
                           </td>
                           <td className="p-1.5 font-mono font-bold border-r border-slate-400">
                             {unitEconomics.electricityPerBlock !== null
-                              ? formatCurrency(unitEconomics.electricityPerBlock)
+                              ? formatExactCurrency(unitEconomics.electricityPerBlock)
                               : "—"}
                           </td>
                           <td className="p-1.5 font-bold border-r border-slate-300">
@@ -2999,7 +3000,7 @@ export function WeeklyReportView({
                           </td>
                           <td className="p-1.5 font-mono font-bold">
                             {unitEconomics.landRentPerBlock !== null
-                              ? formatCurrency(unitEconomics.landRentPerBlock)
+                              ? formatExactCurrency(unitEconomics.landRentPerBlock)
                               : "—"}
                           </td>
                         </tr>
@@ -3009,7 +3010,7 @@ export function WeeklyReportView({
                           </td>
                           <td className="p-1.5 font-mono font-bold border-r border-slate-400">
                             {unitEconomics.expensePerBlock !== null
-                              ? formatCurrency(unitEconomics.expensePerBlock)
+                              ? formatExactCurrency(unitEconomics.expensePerBlock)
                               : "—"}
                           </td>
                           <td className="p-1.5 font-bold border-r border-slate-300">
@@ -3017,7 +3018,7 @@ export function WeeklyReportView({
                           </td>
                           <td className="p-1.5 font-mono font-bold">
                             {unitEconomics.taxPerBlock !== null
-                              ? formatCurrency(unitEconomics.taxPerBlock)
+                              ? formatExactCurrency(unitEconomics.taxPerBlock)
                               : "—"}
                           </td>
                         </tr>
@@ -3027,7 +3028,7 @@ export function WeeklyReportView({
                           </td>
                           <td className="p-1.5 font-mono font-black border-r border-slate-400">
                             {unitEconomics.totalCostPerBlock !== null
-                              ? formatCurrency(unitEconomics.totalCostPerBlock)
+                              ? formatExactCurrency(unitEconomics.totalCostPerBlock)
                               : "—"}
                           </td>
                           <td className="p-1.5 font-bold border-r border-slate-300">
@@ -3035,7 +3036,7 @@ export function WeeklyReportView({
                           </td>
                           <td className="p-1.5 font-mono font-bold">
                             {unitEconomics.avgSellingPrice !== null
-                              ? formatCurrency(unitEconomics.avgSellingPrice)
+                              ? formatExactCurrency(unitEconomics.avgSellingPrice)
                               : "—"}
                           </td>
                         </tr>
@@ -3045,7 +3046,7 @@ export function WeeklyReportView({
                           </td>
                           <td className="p-1.5 font-mono font-bold border-r border-slate-400">
                             {unitEconomics.breakEvenSellingPrice !== null
-                              ? formatCurrency(unitEconomics.breakEvenSellingPrice)
+                              ? formatExactCurrency(unitEconomics.breakEvenSellingPrice)
                               : "—"}
                           </td>
                           <td className="p-1.5 font-bold border-r border-slate-300">
@@ -3053,7 +3054,7 @@ export function WeeklyReportView({
                           </td>
                           <td className="p-1.5 font-mono font-bold">
                             {unitEconomics.targetPrice20PctMargin !== null
-                              ? formatCurrency(unitEconomics.targetPrice20PctMargin)
+                              ? formatExactCurrency(unitEconomics.targetPrice20PctMargin)
                               : "—"}
                           </td>
                         </tr>
@@ -3209,8 +3210,8 @@ export function WeeklyReportView({
                     <h2 className="text-xs font-black uppercase tracking-wider text-slate-950">
                       {t("7. Sales & Collections", "7. ሽያጭ እና የተሰበሰበ ገቢ")} (
                       {formatNumber(report.sales.blocksSold)} {t("blocks", "ብሎኬቶች")} ·{" "}
-                      {formatCurrency(report.sales.totalRevenue)} · {t("Collected", "የተሰበሰበ")}:{" "}
-                      {formatCurrency(report.sales.totalCollected)})
+                      {formatExactCurrency(report.sales.totalRevenue)} · {t("Collected", "የተሰበሰበ")}:{" "}
+                      {formatExactCurrency(report.sales.totalCollected)})
                     </h2>
                     <table className="w-full text-xs border border-slate-900">
                       <thead className="border-b-2 border-slate-900 font-black uppercase text-[10px]">
@@ -3237,10 +3238,10 @@ export function WeeklyReportView({
                               {formatNumber(row.blocksSold)}
                             </td>
                             <td className="p-1.5 text-right font-mono font-bold border-r border-slate-300">
-                              {formatCurrency(row.revenue)}
+                              {formatExactCurrency(row.revenue)}
                             </td>
                             <td className="p-1.5 text-right font-mono">
-                              {formatCurrency(row.avgSellingPrice)}
+                              {formatExactCurrency(row.avgSellingPrice)}
                             </td>
                           </tr>
                         ))}
@@ -3263,7 +3264,7 @@ export function WeeklyReportView({
                     <h2 className="text-xs font-black uppercase tracking-wider text-slate-950">
                       {t("8. Cement Purchases", "8. የሲሚንቶ ግዢ")} (
                       {formatNumber(report.cementPurchases.totalBags)} {t("bags", "ከረጢት")} ·{" "}
-                      {formatCurrency(report.cementPurchases.totalCost)})
+                      {formatExactCurrency(report.cementPurchases.totalCost)})
                     </h2>
                     <table className="w-full text-xs border border-slate-900">
                       <thead className="border-b-2 border-slate-900 font-black uppercase text-[10px]">
@@ -3293,7 +3294,7 @@ export function WeeklyReportView({
                               {formatNumber(m.quantity)} {m.unit}
                             </td>
                             <td className="p-1.5 text-right font-mono font-bold">
-                              {formatCurrency(m.total_price)}
+                              {formatExactCurrency(m.total_price)}
                             </td>
                           </tr>
                         ))}
@@ -3319,7 +3320,7 @@ export function WeeklyReportView({
                       {report.pumicePurchases.totalTrips === 1
                         ? t("trip", "መኪና")
                         : t("trips", "መኪናዎች")}{" "}
-                      · {formatCurrency(report.pumicePurchases.totalCost)})
+                      · {formatExactCurrency(report.pumicePurchases.totalCost)})
                     </h2>
                     <table className="w-full text-xs border border-slate-900">
                       <thead className="border-b-2 border-slate-900 font-black uppercase text-[10px]">
@@ -3344,10 +3345,10 @@ export function WeeklyReportView({
                               {formatNumber(row.trips)}
                             </td>
                             <td className="p-1.5 text-right font-mono font-bold border-r border-slate-300">
-                              {formatCurrency(row.totalCost)}
+                              {formatExactCurrency(row.totalCost)}
                             </td>
                             <td className="p-1.5 text-right font-mono">
-                              {formatCurrency(row.balanceDue)}
+                              {formatExactCurrency(row.balanceDue)}
                             </td>
                           </tr>
                         ))}
@@ -3369,7 +3370,7 @@ export function WeeklyReportView({
                   <div className="space-y-1.5 print:break-inside-avoid print:break-after-auto">
                     <h2 className="text-xs font-black uppercase tracking-wider text-slate-950">
                       {t("10. Labour Payments", "10. የጉልበት ክፍያ")} (
-                      {formatCurrency(report.labourPayments.totalAmount)})
+                      {formatExactCurrency(report.labourPayments.totalAmount)})
                     </h2>
                     <table className="w-full text-xs border border-slate-900">
                       <thead className="border-b-2 border-slate-900 font-black uppercase text-[10px]">
@@ -3390,7 +3391,7 @@ export function WeeklyReportView({
                           </td>
                           <td className="p-1.5 font-mono border-r border-slate-300">—</td>
                           <td className="p-1.5 text-right font-mono font-bold">
-                            {formatCurrency(report.labourPayments.producePanelAmount)}
+                            {formatExactCurrency(report.labourPayments.producePanelAmount)}
                           </td>
                         </tr>
                         <tr>
@@ -3401,7 +3402,7 @@ export function WeeklyReportView({
                             {operatorNamesLabel || "—"}
                           </td>
                           <td className="p-1.5 text-right font-mono font-bold">
-                            {formatCurrency(report.labourPayments.operatorsAmount)}
+                            {formatExactCurrency(report.labourPayments.operatorsAmount)}
                           </td>
                         </tr>
                         <tr>
@@ -3410,7 +3411,7 @@ export function WeeklyReportView({
                           </td>
                           <td className="p-1.5 font-mono border-r border-slate-300">—</td>
                           <td className="p-1.5 text-right font-mono font-bold">
-                            {formatCurrency(report.labourPayments.loadingAmount)}
+                            {formatExactCurrency(report.labourPayments.loadingAmount)}
                           </td>
                         </tr>
                         <tr>
@@ -3419,7 +3420,7 @@ export function WeeklyReportView({
                           </td>
                           <td className="p-1.5 font-mono border-r border-slate-300">—</td>
                           <td className="p-1.5 text-right font-mono font-bold">
-                            {formatCurrency(report.labourPayments.unloadingAmount)}
+                            {formatExactCurrency(report.labourPayments.unloadingAmount)}
                           </td>
                         </tr>
                         <tr>
@@ -3429,12 +3430,12 @@ export function WeeklyReportView({
                           <td className="p-1.5 font-mono border-r border-slate-300">
                             {labourByWorker.length > 0
                               ? labourByWorker
-                                  .map((w) => `${w.workerName}: ${formatCurrency(w.totalAmount)}`)
+                                  .map((w) => `${w.workerName}: ${formatExactCurrency(w.totalAmount)}`)
                                   .join(" · ")
                               : "—"}
                           </td>
                           <td className="p-1.5 text-right font-mono font-bold">
-                            {formatCurrency(report.labourPayments.otherAmount)}
+                            {formatExactCurrency(report.labourPayments.otherAmount)}
                           </td>
                         </tr>
                       </tbody>
@@ -3445,7 +3446,7 @@ export function WeeklyReportView({
                             {report.labourPayments.paymentsCount} {t("records", "መዝገቦች")})
                           </td>
                           <td className="p-1.5 text-right font-mono">
-                            {formatCurrency(report.labourPayments.totalAmount)}
+                            {formatExactCurrency(report.labourPayments.totalAmount)}
                           </td>
                         </tr>
                       </tfoot>
@@ -3456,7 +3457,7 @@ export function WeeklyReportView({
                   <div className="space-y-1.5 print:break-inside-avoid print:break-after-auto">
                     <h2 className="text-xs font-black uppercase tracking-wider text-slate-950">
                       {t("11. Factory Expenses", "11. የፋብሪካ ወጪዎች")} (
-                      {formatCurrency(report.expenses.totalAmount)})
+                      {formatExactCurrency(report.expenses.totalAmount)})
                     </h2>
                     <table className="w-full text-xs border border-slate-900">
                       <thead className="border-b-2 border-slate-900 font-black uppercase text-[10px]">
@@ -3483,7 +3484,7 @@ export function WeeklyReportView({
                               {cat.count}
                             </td>
                             <td className="p-1.5 text-right font-mono font-bold border-r border-slate-300">
-                              {formatCurrency(cat.total)}
+                              {formatExactCurrency(cat.total)}
                             </td>
                             <td className="p-1.5 text-right font-mono">
                               {cat.sharePct.toFixed(1)}%

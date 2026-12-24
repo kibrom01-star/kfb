@@ -6,11 +6,12 @@ import {
   Bell,
   Boxes,
   Calculator,
-  ChevronLeft,
   ChevronRight,
   Cloud,
   Cog,
   CreditCard,
+  Eye,
+  EyeOff,
   Factory,
   FileSpreadsheet,
   FileText,
@@ -24,6 +25,7 @@ import {
   Menu,
   Package,
   PanelLeft,
+  PanelRight,
   Receipt,
   Search,
   Settings,
@@ -41,7 +43,13 @@ import { TopBarSearch } from "./TopBarSearch";
 import { LiquidGlassTabBar } from "@/components/ui/liquid-glass-tab-bar";
 import { useData } from "../../context/DataContext";
 import { RoleAvatar, RoleIcon, RoleSwitcherModal, useRole } from "../../context/RoleContext";
-import { cn, formatDateWithDay, todayISO } from "../../lib/format";
+import {
+  cn,
+  formatDateWithDay,
+  todayISO,
+  toggleAmountsHidden,
+  useAmountsHidden,
+} from "../../lib/format";
 import { getCompanyPrintDetails } from "../../lib/constants";
 import {
   APP_THEME_CHANGE_EVENT,
@@ -110,7 +118,12 @@ interface LayoutProps {
 interface NavItem {
   label: string;
   to: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{
+    className?: string;
+    strokeWidth?: number;
+    "aria-hidden"?: boolean | "true" | "false";
+    "data-keep-icon"?: string;
+  }>;
   end?: boolean;
   meta?: string;
   versionText?: string;
@@ -120,8 +133,6 @@ interface NavSection {
   group: string;
   items: NavItem[];
 }
-
-const SIDEBAR_COLLAPSED_KEY = "app_sidebar_collapsed_v1";
 
 function useAnimatedDisclosure(durationMs = 200) {
   const [open, setOpen] = useState(false);
@@ -142,17 +153,44 @@ function useAnimatedDisclosure(durationMs = 200) {
   return { open, mounted, visible, setOpen };
 }
 
+const SIDEBAR_WIDTH_KEY = "app_floating_sidebar_width_v1";
+const SIDEBAR_COLLAPSED_KEY = "app_floating_sidebar_collapsed_v1";
+const SIDEBAR_SIDE_KEY = "app_floating_sidebar_side_v1";
+const SIDEBAR_MIN_WIDTH = 196;
+const SIDEBAR_MAX_WIDTH = 300;
+const SIDEBAR_DEFAULT_WIDTH = 240;
+
 export function Layout({ children }: LayoutProps) {
+  const amountsHidden = useAmountsHidden();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [sidebarHovered, setSidebarHovered] = useState(false);
-  const [sidebarPinned, setSidebarPinned] = useState<boolean>(() => {
+  const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
     try {
-      return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "pinned";
+      const parsed = Number(localStorage.getItem(SIDEBAR_WIDTH_KEY));
+      if (Number.isFinite(parsed) && parsed >= SIDEBAR_MIN_WIDTH && parsed <= SIDEBAR_MAX_WIDTH) {
+        return parsed;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return SIDEBAR_DEFAULT_WIDTH;
+  });
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true";
     } catch {
       return false;
     }
   });
-  const sidebarCollapsed = !sidebarHovered && !sidebarPinned;
+  const [sidebarSide, setSidebarSide] = useState<"left" | "right">(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_SIDE_KEY) === "right" ? "right" : "left";
+    } catch {
+      return "left";
+    }
+  });
+  const [isResizingSidebar, setIsResizingSidebar] = useState(false);
+  const resizeStateRef = useRef<{ startX: number; startWidth: number } | null>(null);
+  const mainScrollRef = useRef<HTMLElement>(null);
   const [mobileTheme, setMobileTheme] = useState<AppTheme>(() => getStoredDeviceTheme("mobile"));
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -199,14 +237,6 @@ export function Layout({ children }: LayoutProps) {
   const navigate = useNavigate();
 
   useEffect(() => {
-    try {
-      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, sidebarPinned ? "pinned" : "hover");
-    } catch {
-      // ignore storage errors
-    }
-  }, [sidebarPinned]);
-
-  useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
     const mq = window.matchMedia(DESKTOP_MEDIA_QUERY);
     const syncProfile = () => {
@@ -225,6 +255,58 @@ export function Layout({ children }: LayoutProps) {
       mq.removeEventListener?.("change", syncProfile);
     };
   }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_WIDTH_KEY, String(Math.round(sidebarWidth)));
+    } catch {
+      // ignore storage errors
+    }
+  }, [sidebarWidth]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(sidebarCollapsed));
+    } catch {
+      // ignore storage errors
+    }
+  }, [sidebarCollapsed]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_SIDE_KEY, sidebarSide);
+    } catch {
+      // ignore storage errors
+    }
+  }, [sidebarSide]);
+
+  const handleResizePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (sidebarCollapsed) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    resizeStateRef.current = { startX: e.clientX, startWidth: sidebarWidth };
+    setIsResizingSidebar(true);
+  };
+
+  const handleResizePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const active = resizeStateRef.current;
+    if (!active) return;
+    const dx = e.clientX - active.startX;
+    const rawNext = sidebarSide === "left" ? active.startWidth + dx : active.startWidth - dx;
+    const clamped = Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, rawNext));
+    setSidebarWidth(clamped);
+  };
+
+  const handleResizePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!resizeStateRef.current) return;
+    resizeStateRef.current = null;
+    setIsResizingSidebar(false);
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore if already released
+    }
+  };
 
   const [recoverableDrafts, setRecoverableDrafts] = useState<DraftEnvelope[]>(() =>
     getRecoverableModalDrafts()
@@ -489,6 +571,12 @@ export function Layout({ children }: LayoutProps) {
         return;
       }
 
+      if (!editable && !e.ctrlKey && !e.metaKey && !e.altKey && e.key === "[") {
+        e.preventDefault();
+        setSidebarCollapsed((prev) => !prev);
+        return;
+      }
+
       const switchPersonBinding = getShortcutById("action.switch_person");
       if (switchPersonBinding && matchesShortcutCombo(e, switchPersonBinding.combo, editable)) {
         e.preventDefault();
@@ -620,24 +708,23 @@ export function Layout({ children }: LayoutProps) {
     },
   ];
 
-  // Filter sidebar strictly to routes allowed for the active role
-  const navSections = rawNavSections
+  const showPreferencesLink = canAccessRoute("/settings");
+  const visibleNavSections = rawNavSections
+    .filter((section) => section.group !== "System")
     .map((section) => ({
       ...section,
       items: section.items.filter((item) => canAccessRoute(item.to)),
     }))
     .filter((section) => section.items.length > 0);
 
-  const renderNavContent = (onItemClick?: () => void, isCollapsed = false) => (
+  const renderNavContent = (onItemClick?: () => void, showIcons = true) => (
     <div className="flex flex-col h-full justify-between overflow-x-hidden">
-      <div className={cn("space-y-4 py-3 overflow-y-auto overflow-x-hidden", isCollapsed ? "px-2" : "px-3")}>
-        {navSections.map((section) => (
+      <nav aria-label="Primary navigation" className="flex-1 space-y-4 py-3 px-2.5 overflow-y-auto overflow-x-hidden">
+        {visibleNavSections.map((section) => (
           <div key={section.group} className="space-y-1">
-            {!isCollapsed && (
-              <p className="px-2.5 text-[10px] font-semibold tracking-wider uppercase text-slate-400">
-                {section.group}
-              </p>
-            )}
+            <p className="fs-nav-group-label px-2.5 text-[10px] font-semibold tracking-wider uppercase">
+              {section.group}
+            </p>
             <div className="space-y-0.5">
               {section.items.map((item) => {
                 const Icon = item.icon;
@@ -650,34 +737,26 @@ export function Layout({ children }: LayoutProps) {
                     end={item.end}
                     onClick={onItemClick}
                     title={hint ? `${item.label} (${hint})` : item.label}
-                    className={({ isActive }) =>
-                      cn(
-                        "nav-link flex items-center rounded-lg whitespace-nowrap",
-                        isCollapsed ? "justify-center px-0 py-2.5 min-h-[40px]" : "px-2.5 py-2",
-                        isActive ? "nav-link-active" : "nav-link-idle"
-                      )
-                    }
+                    className="fs-nav-item flex items-center gap-2.5 rounded-lg whitespace-nowrap px-2.5 text-[13px] min-w-0"
                   >
-                    <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    {!isCollapsed && (
-                      <>
-                        <span className="truncate text-[13px]">{item.label}</span>
-                        {item.meta !== undefined && (
-                          <span
-                            className={cn(
-                              "ml-auto text-[11px] font-mono font-semibold tabular-nums",
-                              isMaterialLow ? "text-amber-600" : "opacity-65"
-                            )}
-                          >
-                            {item.meta}
-                          </span>
+                    {showIcons && (
+                      <Icon
+                        className="w-4 h-4 shrink-0"
+                        strokeWidth={1}
+                        data-keep-icon="true"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="truncate">{item.label}</span>
+                    {item.meta !== undefined && (
+                      <span
+                        className={cn(
+                          "ml-auto text-[11px] font-mono font-medium tabular-nums",
+                          isMaterialLow ? "text-amber-600" : "opacity-65"
                         )}
-                        {item.versionText && (
-                          <span className="ml-auto text-[10px] font-mono opacity-50">
-                            {item.versionText}
-                          </span>
-                        )}
-                      </>
+                      >
+                        {item.meta}
+                      </span>
                     )}
                   </NavLink>
                 );
@@ -685,7 +764,31 @@ export function Layout({ children }: LayoutProps) {
             </div>
           </div>
         ))}
-      </div>
+      </nav>
+
+      {showPreferencesLink && (
+        <div className="fs-nav-footer p-2.5 shrink-0">
+          <NavLink
+            to="/settings"
+            onClick={onItemClick}
+            title="Preferences"
+            className="fs-nav-item flex items-center gap-2.5 rounded-lg whitespace-nowrap px-2.5 text-[13px] min-w-0"
+          >
+            {showIcons && (
+              <Settings
+                className="w-4 h-4 shrink-0"
+                strokeWidth={1}
+                data-keep-icon="true"
+                aria-hidden="true"
+              />
+            )}
+            <span className="truncate">Preferences</span>
+            <span className="ml-auto text-[10px] font-mono tabular-nums opacity-55">
+              {APP_VERSION_LABEL}
+            </span>
+          </NavLink>
+        </div>
+      )}
     </div>
   );
 
@@ -939,82 +1042,83 @@ export function Layout({ children }: LayoutProps) {
     </div>
   );
 
-  return (
-    <div className="relative min-h-[100dvh] flex flex-col md:flex-row text-foreground overflow-x-clip w-full bg-transparent print:block print:min-h-0 print:h-auto print:overflow-visible print:bg-white">
-      {/* Static Ambient Mesh Backdrop (zero-lag depth for glass cards) */}
-      <div className="glass-ambient-canvas print:hidden" aria-hidden="true" />
+  const shellStyle = {
+    ["--sidebar-width" as string]: `${Math.round(sidebarWidth)}px`,
+    ["--sidebar-side" as string]: sidebarSide,
+  } as React.CSSProperties;
 
-      {/* Persistent Hover-Expand Overlay Desktop Sidebar (full vertical height, floats over text) */}
+  return (
+    <div
+      style={shellStyle}
+      data-sidebar-collapsed={sidebarCollapsed ? "true" : "false"}
+      data-sidebar-side={sidebarSide}
+      data-resizing={isResizingSidebar ? "true" : "false"}
+      className="floating-shell-canvas relative min-h-[100dvh] flex flex-col md:flex-row text-foreground overflow-x-clip w-full bg-transparent print:block print:min-h-0 print:h-auto print:overflow-visible print:bg-white print:p-0 print:gap-0"
+    >
+      {/* Static Ambient Mesh Backdrop (mobile only; desktop uses neutral detached shell canvas) */}
+      <div className="glass-ambient-canvas md:hidden print:hidden" aria-hidden="true" />
+
+      {/* Desktop Floating Detached Sidebar Sheet */}
       <aside
         aria-label="Sidebar navigation"
-        onMouseEnter={() => setSidebarHovered(true)}
-        onMouseLeave={() => setSidebarHovered(false)}
-        className={cn(
-          "glass-sidebar hidden md:flex flex-col fixed inset-y-0 left-0 h-[100dvh] z-40 print:hidden transition-[width,box-shadow] duration-200 ease-out",
-          sidebarCollapsed ? "w-16" : "w-64 shadow-2xl"
-        )}
+        aria-hidden={sidebarCollapsed}
+        data-collapsed={sidebarCollapsed ? "true" : "false"}
+        className="floating-shell-sidebar hidden md:flex flex-col print:hidden"
       >
         {/* Brand Header */}
-        <div
-          className={cn(
-            "h-14 flex items-center border-b border-white/10 shrink-0",
-            sidebarCollapsed ? "justify-center px-2" : "justify-between px-4"
-          )}
-        >
+        <div className="fs-nav-header h-14 flex items-center justify-between gap-2 px-3.5 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
-              src="/pwa-192x192.png"
-              alt={companyDisplayName || "Logo"}
-              className="h-8 w-8 shrink-0 rounded-lg bg-black object-cover shadow-sm border border-white/15"
+              src="/assets/kfb-logo-accent.png"
+              alt={companyDisplayName || "KFB logo"}
+              data-kfb-logo-target="desktop"
+              draggable={false}
+              className="h-7 w-7 shrink-0 bg-transparent object-contain"
             />
-            {!sidebarCollapsed && companyDisplayName && (
-              <span className="text-sm font-bold tracking-tight truncate text-white">
+            {companyDisplayName && (
+              <span className="text-[13px] font-semibold tracking-tight truncate">
                 {companyDisplayName}
               </span>
             )}
           </div>
-          {!sidebarCollapsed && (
-            <button
-              type="button"
-              onClick={() => {
-                setSidebarPinned((p) => !p);
-                if (sidebarPinned) setSidebarHovered(false);
-              }}
-              title={sidebarPinned ? "Switch to hover auto-expand" : "Pin sidebar open"}
-              aria-label={sidebarPinned ? "Unpin sidebar" : "Pin sidebar"}
-              className={cn(
-                "p-1.5 rounded-md cursor-pointer transition-colors",
-                sidebarPinned
-                  ? "text-white bg-white/20 shadow-sm"
-                  : "text-white/70 hover:text-white hover:bg-white/15"
-              )}
-            >
-              {sidebarPinned ? <ChevronLeft className="w-4 h-4" /> : <PanelLeft className="w-4 h-4" />}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setSidebarSide((prev) => (prev === "left" ? "right" : "left"))}
+            title={sidebarSide === "left" ? "Dock sidebar to right" : "Dock sidebar to left"}
+            aria-label={sidebarSide === "left" ? "Dock sidebar to right" : "Dock sidebar to left"}
+            data-keep-icon="true"
+            className="fs-toolbar-btn h-7 w-7 rounded-md flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <ArrowRightLeft className="w-3.5 h-3.5" strokeWidth={1} aria-hidden="true" />
+          </button>
         </div>
 
-        {/* Navigation Links */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden">
-          {renderNavContent(undefined, sidebarCollapsed)}
+        {/* Grouped Navigation Links + Footer Preferences (text-only on desktop) */}
+        <div className="flex-1 min-h-0 overflow-hidden">
+          {renderNavContent(undefined, false)}
         </div>
 
-        {sidebarCollapsed && (
-          <div className="p-2 border-t border-white/10 flex justify-center shrink-0">
-            <button
-              type="button"
-              onClick={() => setSidebarPinned(true)}
-              title="Expand and pin sidebar"
-              aria-label="Expand sidebar"
-              className="p-2 rounded-lg text-white/70 hover:text-white hover:bg-white/15 cursor-pointer transition-colors"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+        {/* Inner-edge pointer-capture drag resize handle (196px–300px) */}
+        {!sidebarCollapsed && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize sidebar"
+            aria-valuemin={SIDEBAR_MIN_WIDTH}
+            aria-valuemax={SIDEBAR_MAX_WIDTH}
+            aria-valuenow={Math.round(sidebarWidth)}
+            data-side={sidebarSide}
+            data-active={isResizingSidebar ? "true" : "false"}
+            onPointerDown={handleResizePointerDown}
+            onPointerMove={handleResizePointerMove}
+            onPointerUp={handleResizePointerEnd}
+            onPointerCancel={handleResizePointerEnd}
+            className="floating-shell-resize-handle"
+          />
         )}
       </aside>
 
-      {/* Mobile Drawer (always opens over page content on swipe/tap) */}
+      {/* Mobile Slide-Over Overlay Drawer (< md) */}
       {drawerOpen && (
         <div
           className="fixed inset-0 z-50 flex md:hidden print:hidden"
@@ -1022,67 +1126,99 @@ export function Layout({ children }: LayoutProps) {
           onTouchEnd={handleDrawerTouchEnd}
         >
           <div
-            className="fixed inset-0 bg-slate-900/35 backdrop-blur-sm"
+            className="fixed inset-0 bg-slate-950/45 backdrop-blur-[2px]"
             onClick={() => setDrawerOpen(false)}
+            aria-hidden="true"
           />
-          <div className="fixed inset-y-0 left-0 glass-sidebar w-72 max-w-[85vw] h-[100dvh] z-10 flex flex-col shadow-2xl pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))]">
-            <div className="h-14 flex items-center justify-between px-4 border-b border-white/10 shrink-0">
-              <Brand className="text-white [&_*]:!text-white" />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+            className="floating-mobile-drawer fixed inset-y-0 left-0 w-72 max-w-[85vw] h-[100dvh] z-10 flex flex-col pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))]"
+          >
+            <div className="fs-nav-header h-14 flex items-center justify-between px-4 shrink-0">
+              <Brand />
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="p-2 rounded-lg text-white/70 hover:text-white hover:bg-white/15 cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
+                className="fs-toolbar-btn p-2 rounded-lg cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
                 aria-label="Close menu"
+                data-keep-icon="true"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1} />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto pb-4">
-              {renderNavContent(() => setDrawerOpen(false), false)}
+            <div className="flex-1 min-h-0 overflow-hidden">
+              {renderNavContent(() => setDrawerOpen(false), true)}
             </div>
-            <div className="p-3 border-t border-white/10 shrink-0 empty:hidden">
+            <div className="px-3 pb-2 shrink-0 empty:hidden">
               <PWAInstallButton variant="drawer" />
             </div>
           </div>
         </div>
       )}
 
-      {/* Main Content Shell — fixed left rail offset so hover sidebar glides OVER text */}
+      {/* Main Content Pane Sheet (detached rounded sheet on desktop) */}
       <main
+        ref={mainScrollRef}
+        onScroll={(e) => {
+          if (typeof window !== "undefined" && window.innerWidth >= 768) {
+            setIsScrolled(e.currentTarget.scrollTop > 6);
+          }
+        }}
         onTouchStart={handleMainTouchStart}
         onTouchEnd={handleMainTouchEnd}
-        className="relative z-10 flex-1 flex flex-col min-w-0 w-full md:pl-16 print:pl-0 print:block print:flex-none print:overflow-visible"
+        className="floating-shell-main relative z-10 flex-1 flex flex-col min-w-0 w-full print:block print:flex-none print:overflow-visible print:border-0 print:rounded-none print:bg-white"
       >
-        {/* Fixed Liquid-Glass Top Bar: [Menu Toggle] [Wide Search Capsule] [Notification Glass Button] [Profile Image + Dropdown] */}
+        {/* Top Toolbar (sticky inside desktop main sheet, fixed on mobile) */}
         <header
           className={cn(
-            "glass-header fixed top-0 left-0 right-0 md:left-16 z-40 min-h-[calc(3.5rem+env(safe-area-inset-top))] pt-safe px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2.5 sm:gap-4 print:hidden",
+            "glass-header floating-shell-toolbar fixed top-0 left-0 right-0 md:sticky md:top-auto z-40 min-h-[calc(3.5rem+env(safe-area-inset-top))] md:min-h-[56px] pt-safe md:pt-0 px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2.5 sm:gap-4 print:hidden",
             isScrolled && "glass-header--scrolled"
           )}
         >
-          {/* Left: Menu Toggle + Compact Mobile Title */}
+          {/* Left: Mobile Logo Drawer Trigger + Desktop Sidebar Toggle ([) */}
           <div className="flex items-center gap-2 min-w-0 md:shrink-0">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="md:hidden glass-circle-btn w-10 h-10 rounded-full flex items-center justify-center cursor-pointer shrink-0"
+              className="md:hidden w-10 h-10 bg-transparent border-0 shadow-none flex items-center justify-center cursor-pointer shrink-0 active:scale-95 transition-transform"
               aria-label="Open menu"
             >
-              <Menu className="w-4 h-4" />
+              <img
+                src="/assets/kfb-logo-accent.png"
+                alt="KFB logo"
+                data-kfb-logo-target="mobile"
+                draggable={false}
+                className="w-8 h-8 bg-transparent object-contain"
+              />
             </button>
 
             <button
               type="button"
-              onClick={() => {
-                setSidebarPinned((p) => !p);
-                setSidebarHovered(false);
-              }}
-              className="hidden md:inline-flex glass-circle-btn w-10 h-10 rounded-full items-center justify-center cursor-pointer shrink-0"
-              title={sidebarPinned ? "Unpin sidebar (hover to open)" : "Pin sidebar open"}
-              aria-label="Toggle sidebar menu"
+              onClick={() => setSidebarCollapsed((prev) => !prev)}
+              data-keep-icon="true"
+              title={sidebarCollapsed ? "Show sidebar ([)" : "Hide sidebar ([)"}
+              aria-label={sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}
+              aria-expanded={!sidebarCollapsed}
+              className="hidden md:flex fs-toolbar-btn h-9 w-9 rounded-lg items-center justify-center cursor-pointer shrink-0"
             >
-              <PanelLeft className="w-4 h-4" />
+              {sidebarSide === "left" ? (
+                <PanelLeft className="w-4 h-4" strokeWidth={1} aria-hidden="true" />
+              ) : (
+                <PanelRight className="w-4 h-4" strokeWidth={1} aria-hidden="true" />
+              )}
             </button>
+
+            {sidebarCollapsed && (
+              <img
+                src="/assets/kfb-logo-accent.png"
+                alt="KFB logo"
+                data-kfb-logo-target="desktop"
+                draggable={false}
+                className="hidden md:block h-7 w-7 shrink-0 bg-transparent object-contain"
+              />
+            )}
 
             <h1 className="md:hidden text-sm font-bold tracking-tight text-slate-900 truncate">
               {currentScreenTitle}
@@ -1102,8 +1238,30 @@ export function Layout({ children }: LayoutProps) {
             }}
           />
 
-          {/* Right: Mobile Search Trigger + Notification Glass Button + Profile Image & Dropdown */}
+          {/* Right: Hide Numbers Toggle + Mobile Search Trigger + Notification Glass Button + Profile Image & Dropdown */}
           <div className="flex items-center gap-2 shrink-0">
+            {/* Hide Numbers Privacy Toggle (Desktop & Mobile) */}
+            <button
+              type="button"
+              onClick={toggleAmountsHidden}
+              data-keep-icon="true"
+              data-amounts-hidden={amountsHidden ? "true" : "false"}
+              title={
+                amountsHidden
+                  ? "Show numbers (sales, revenue, expenses, purchases)"
+                  : "Hide numbers (sales, revenue, expenses, purchases)"
+              }
+              aria-label={amountsHidden ? "Show financial numbers" : "Hide financial numbers"}
+              aria-pressed={amountsHidden}
+              className="glass-circle-btn w-10 h-10 rounded-full flex items-center justify-center cursor-pointer shrink-0"
+            >
+              {amountsHidden ? (
+                <EyeOff className="w-4 h-4" strokeWidth={1} aria-hidden="true" />
+              ) : (
+                <Eye className="w-4 h-4" strokeWidth={1} aria-hidden="true" />
+              )}
+            </button>
+
             {/* Mobile Expandable Search Trigger */}
             <button
               type="button"
@@ -1185,7 +1343,7 @@ export function Layout({ children }: LayoutProps) {
           </div>
         </header>
         <div
-          className="h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 print:hidden"
+          className="h-[calc(3.5rem+env(safe-area-inset-top))] md:hidden shrink-0 print:hidden"
           aria-hidden="true"
         />
 

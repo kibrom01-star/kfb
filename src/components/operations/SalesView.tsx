@@ -1560,21 +1560,27 @@ export function SalesView() {
                                       )}
                                     </div>
                                     {(item.withVat || (item.withWht && item.whtAmount > 0)) && (
-                                      <div className="flex flex-wrap items-center gap-1 mt-1">
+                                      <div className="flex items-center gap-1.5 mt-1">
                                         {item.withVat && (
-                                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
-                                            VAT Incl.
-                                          </span>
+                                          <span
+                                            className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 border border-emerald-700/40 shrink-0"
+                                            title="VAT Incl."
+                                            aria-label="VAT Incl."
+                                          />
                                         )}
                                         {item.withVat && !item.hasTaxAttachment && (
-                                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                                            No Attachment
-                                          </span>
+                                          <span
+                                            className="inline-block w-2.5 h-2.5 rounded-full bg-white border border-slate-500 shrink-0"
+                                            title="No Attachment"
+                                            aria-label="No Attachment"
+                                          />
                                         )}
                                         {item.withWht && item.whtAmount > 0 && (
-                                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30">
-                                            -3% WHT
-                                          </span>
+                                          <span
+                                            className="inline-block w-2.5 h-2.5 rounded-full bg-rose-500 border border-rose-700/40 shrink-0"
+                                            title="-3% WHT"
+                                            aria-label="-3% WHT"
+                                          />
                                         )}
                                       </div>
                                     )}
@@ -1944,19 +1950,25 @@ export function SalesView() {
                           </span>
                         )}
                         {item.withVat && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-700 border border-emerald-500/30">
-                            VAT Incl.
-                          </span>
+                          <span
+                            className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 border border-emerald-700/40 shrink-0"
+                            title="VAT Incl."
+                            aria-label="VAT Incl."
+                          />
                         )}
                         {item.withVat && !item.hasTaxAttachment && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                            No Attachment
-                          </span>
+                          <span
+                            className="inline-block w-2.5 h-2.5 rounded-full bg-white border border-slate-500 shrink-0"
+                            title="No Attachment"
+                            aria-label="No Attachment"
+                          />
                         )}
                         {item.withWht && item.whtAmount > 0 && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/10 text-amber-700 border border-amber-500/30">
-                            -3% WHT
-                          </span>
+                          <span
+                            className="inline-block w-2.5 h-2.5 rounded-full bg-rose-500 border border-rose-700/40 shrink-0"
+                            title="-3% WHT"
+                            aria-label="-3% WHT"
+                          />
                         )}
                         {item.fsNo?.trim() && (
                           <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">

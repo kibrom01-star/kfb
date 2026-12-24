@@ -2570,8 +2570,7 @@ textarea:focus-visible {
   }
 
   /* ---------------------------------------------------------
-     DESKTOP DEFAULT THEME — Pure Black (#000000) & White Text
-     Slate Daylight remains selectable in Settings → Desktop Appearance.
+     DESKTOP THEME — Pure Black (#000000) & White Text
      Printable paper stays crisp black-on-white.
      --------------------------------------------------------- */
   :root[data-desktop-theme="black"] {
@@ -2833,87 +2832,53 @@ textarea:focus-visible {
 }
 
 /* =========================================================
-   KFB LAUNCH SPLASH SCREEN (split K | F | B reveal)
-   Clip paths align cleanly to the pixel gap centers of /pwa-512x512.png
-   (32.71% between K–F, 66.31% between F–B) with screen blending on #121417.
+   KFB LAUNCH SPLASH SCREEN (split K | red F | B reveal)
+   Uses transparent /assets/kfb-logo-accent.png (258x256) with exact gap
+   midpoints at 29.46% (K-F) and 70.54% (F-B). No underline rule.
    ========================================================= */
 .kfb-splash-split {
-  position: fixed;
-  isolation: isolate;
-  background: #000000 !important;
+  background: transparent !important;
 }
 
-.kfb-splash-split::before {
-  content: "";
-  position: absolute;
-  inset: -24px;
-  z-index: -1;
-  pointer-events: none;
-  background-color: #000000;
-  background-image:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.56) 100%),
-    url("/assets/aistudio/ascii-magic-1_7a688209.jpg");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  filter: blur(18px);
-  transform: scale(1.06);
-}
-
-@media (min-width: 1024px) {
-  .kfb-splash-split {
-    background: #000000 !important;
-  }
-
-  .kfb-splash-split::before {
-    display: none !important;
-  }
+.kfb-splash-backdrop {
+  background: #121417 !important;
 }
 
 .kfb-slice-k {
-  clip-path: inset(0 67.29% 0 0);
-  mix-blend-mode: screen;
-  animation: kfb-slice-left 2200ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+  clip-path: inset(0 70.54% 0 0);
+  animation: kfb-slice-left 760ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
 }
 
 .kfb-slice-f {
-  clip-path: inset(0 33.69% 0 32.71%);
-  mix-blend-mode: screen;
-  animation: kfb-slice-center 2200ms cubic-bezier(0.22, 1, 0.36, 1) 480ms both;
+  clip-path: inset(0 29.46% 0 29.46%);
+  animation: kfb-slice-center 760ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
 }
 
 .kfb-slice-b {
-  clip-path: inset(0 0 0 66.31%);
-  mix-blend-mode: screen;
-  animation: kfb-slice-right 2200ms cubic-bezier(0.22, 1, 0.36, 1) 810ms both;
-}
-
-.kfb-slice-rule {
-  background: #373C44 !important;
-  transform-origin: center;
-  animation: kfb-rule-expand 1700ms cubic-bezier(0.22, 1, 0.36, 1) 1050ms both;
+  clip-path: inset(0 0 0 70.54%);
+  animation: kfb-slice-right 760ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
 }
 
 .kfb-loader-dot {
   width: 5px;
   height: 5px;
   border-radius: 9999px;
-  background: #373C44;
-  animation: kfb-dot-step 2400ms ease-in-out infinite;
+  background: #d64527;
+  animation: kfb-dot-step 1000ms ease-in-out infinite;
 }
 
 .kfb-loader-dot-2 {
-  animation-delay: 380ms;
+  animation-delay: 160ms;
 }
 
 .kfb-loader-dot-3 {
-  animation-delay: 760ms;
+  animation-delay: 320ms;
 }
 
 @keyframes kfb-slice-left {
   0% {
     opacity: 0;
-    transform: translate3d(-28px, 14px, 0) scale(0.96);
+    transform: translate3d(-26px, 12px, 0) scale(0.96);
   }
   100% {
     opacity: 1;
@@ -2924,7 +2889,7 @@ textarea:focus-visible {
 @keyframes kfb-slice-center {
   0% {
     opacity: 0;
-    transform: translate3d(0, -24px, 0) scale(0.96);
+    transform: translate3d(0, -22px, 0) scale(0.96);
   }
   100% {
     opacity: 1;
@@ -2935,22 +2900,11 @@ textarea:focus-visible {
 @keyframes kfb-slice-right {
   0% {
     opacity: 0;
-    transform: translate3d(28px, 14px, 0) scale(0.96);
+    transform: translate3d(26px, 12px, 0) scale(0.96);
   }
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes kfb-rule-expand {
-  0% {
-    opacity: 0;
-    transform: scaleX(0);
-  }
-  100% {
-    opacity: 1;
-    transform: scaleX(1);
   }
 }
 
@@ -2964,7 +2918,6 @@ textarea:focus-visible {
   40% {
     opacity: 1;
     transform: translateY(-3px);
-    background: #8b94a3;
   }
 }
 
@@ -2972,9 +2925,279 @@ textarea:focus-visible {
   .kfb-slice-k,
   .kfb-slice-f,
   .kfb-slice-b,
-  .kfb-slice-rule,
   .kfb-loader-dot {
     animation: none !important;
+  }
+}
+
+/* =========================================================
+   DESKTOP-ONLY MINIMAL MODE: hide decorative icons on desktop
+   Preserves mobile (<1024px), printable documents, floating
+   calculator, resize chrome, and icon-only controls.
+   ========================================================= */
+@media screen and (min-width: 1024px) {
+  svg.lucide {
+    display: none !important;
+  }
+
+  .printable-document svg.lucide,
+  .printable-document-copy svg.lucide,
+  .printable-letter-page svg.lucide,
+  .calc-glass-shell svg.lucide,
+  .popup-resize-controls svg.lucide,
+  button[aria-label] svg.lucide,
+  button[title] svg.lucide,
+  [data-keep-icon] svg.lucide {
+    display: revert !important;
+  }
+}
+
+/* =========================================================
+   FLOATING DETACHED APPLICATION SHELL
+   Semantic CSS variables for width, margin, radius, placement,
+   collapse transition, and light/dark surfaces.
+   ========================================================= */
+:root {
+  --sidebar-width: 240px;
+  --sidebar-collapsed: 0px;
+  --sidebar-side: left;
+  --sidebar-margin: 12px;
+  --sidebar-radius: 12px;
+  --sidebar-transition: 150ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  --shell-canvas-bg: #ECEFF3;
+  --shell-sheet-bg: #FFFFFF;
+  --shell-sheet-border: #D9DFE7;
+  --shell-sidebar-bg: #FFFFFF;
+  --shell-sidebar-border: #D9DFE7;
+  --shell-sidebar-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.1), 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shell-ink: #0F172A;
+  --shell-muted: #64748B;
+  --shell-hover-bg: #F1F5F9;
+  --shell-active-bg: #E8EDF4;
+  --shell-active-ink: #0F172A;
+  --shell-hairline: #E2E7EE;
+}
+
+:root.dark,
+:root[data-glass-theme="obsidian"] {
+  --shell-canvas-bg: #0D1015;
+  --shell-sheet-bg: #141820;
+  --shell-sheet-border: #252C38;
+  --shell-sidebar-bg: #141820;
+  --shell-sidebar-border: #252C38;
+  --shell-sidebar-shadow: 0 6px 20px -6px rgba(0, 0, 0, 0.52), 0 1px 2px rgba(0, 0, 0, 0.36);
+  --shell-ink: #F1F5F9;
+  --shell-muted: #94A3B8;
+  --shell-hover-bg: rgba(255, 255, 255, 0.06);
+  --shell-active-bg: rgba(255, 255, 255, 0.1);
+  --shell-active-ink: #FFFFFF;
+  --shell-hairline: #252C38;
+}
+
+@media screen and (min-width: 768px) {
+  :root[data-desktop-theme="black"] {
+    --shell-canvas-bg: #0D1015;
+    --shell-sheet-bg: #000000;
+    --shell-sheet-border: rgba(255, 255, 255, 0.16);
+    --shell-sidebar-bg: #000000;
+    --shell-sidebar-border: rgba(255, 255, 255, 0.16);
+    --shell-sidebar-shadow: 0 6px 20px -6px rgba(0, 0, 0, 0.85);
+    --shell-ink: #FFFFFF;
+    --shell-muted: #A1A1AA;
+    --shell-hover-bg: rgba(255, 255, 255, 0.07);
+    --shell-active-bg: rgba(255, 255, 255, 0.13);
+    --shell-active-ink: #FFFFFF;
+    --shell-hairline: rgba(255, 255, 255, 0.14);
+  }
+
+  .floating-shell-canvas {
+    background: var(--shell-canvas-bg) !important;
+    padding: var(--sidebar-margin);
+    gap: var(--sidebar-margin);
+    height: 100dvh;
+    overflow: hidden;
+    transition: gap var(--sidebar-transition);
+  }
+
+  .floating-shell-canvas[data-sidebar-collapsed="true"] {
+    gap: var(--sidebar-collapsed);
+  }
+
+  .floating-shell-canvas[data-sidebar-side="right"] {
+    flex-direction: row-reverse;
+  }
+
+  .floating-shell-canvas[data-resizing="true"] {
+    user-select: none;
+    cursor: col-resize;
+  }
+
+  .floating-shell-sidebar {
+    position: relative;
+    width: var(--sidebar-width);
+    min-width: 0;
+    height: 100%;
+    flex-shrink: 0;
+    border-radius: var(--sidebar-radius);
+    background: var(--shell-sidebar-bg) !important;
+    border: 1px solid var(--shell-sidebar-border) !important;
+    box-shadow: var(--shell-sidebar-shadow) !important;
+    color: var(--shell-ink) !important;
+    opacity: 1;
+    overflow: hidden;
+    transition:
+      width var(--sidebar-transition),
+      opacity var(--sidebar-transition),
+      border-color var(--sidebar-transition);
+  }
+
+  .floating-shell-sidebar[data-collapsed="true"] {
+    width: var(--sidebar-collapsed);
+    opacity: 0;
+    border-width: 0 !important;
+    box-shadow: none !important;
+    pointer-events: none;
+  }
+
+  .floating-shell-canvas[data-resizing="true"] .floating-shell-sidebar,
+  .floating-shell-canvas[data-resizing="true"] {
+    transition: none !important;
+  }
+
+  .floating-shell-main {
+    height: 100%;
+    border-radius: var(--sidebar-radius);
+    background: var(--shell-sheet-bg) !important;
+    border: 1px solid var(--shell-sheet-border) !important;
+    box-shadow: none !important;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .floating-shell-toolbar {
+    position: sticky;
+    top: 0;
+    left: auto;
+    right: auto;
+    z-index: 30;
+    background: var(--shell-sheet-bg) !important;
+    border-bottom: 1px solid var(--shell-hairline) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .floating-shell-resize-handle {
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    width: 6px;
+    cursor: col-resize;
+    z-index: 20;
+    touch-action: none;
+  }
+
+  .floating-shell-resize-handle[data-side="left"] {
+    right: -1px;
+  }
+
+  .floating-shell-resize-handle[data-side="right"] {
+    left: -1px;
+  }
+
+  .floating-shell-resize-handle::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 2px;
+    width: 2px;
+    border-radius: 9999px;
+    background: transparent;
+    transition: background-color var(--sidebar-transition);
+  }
+
+  .floating-shell-resize-handle:hover::after,
+  .floating-shell-resize-handle[data-active="true"]::after {
+    background: rgba(100, 116, 139, 0.35);
+  }
+}
+
+.fs-nav-header {
+  border-bottom: 1px solid var(--shell-hairline);
+}
+
+.fs-nav-footer {
+  border-top: 1px solid var(--shell-hairline);
+}
+
+.fs-nav-group-label {
+  color: var(--shell-muted);
+}
+
+.fs-nav-item {
+  height: 36px;
+  color: var(--shell-muted);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  transition:
+    background-color var(--sidebar-transition),
+    color var(--sidebar-transition);
+}
+
+.fs-nav-item:hover,
+.fs-nav-item:focus-visible {
+  background: var(--shell-hover-bg);
+  color: var(--shell-ink);
+  outline: none;
+}
+
+.fs-nav-item[aria-current="page"] {
+  background: var(--shell-active-bg);
+  color: var(--shell-active-ink);
+  font-weight: 600;
+  box-shadow: none;
+  border-left: none;
+}
+
+.floating-mobile-drawer .fs-nav-item svg.lucide {
+  display: inline-block !important;
+  stroke-width: 1 !important;
+}
+
+.fs-toolbar-btn {
+  color: var(--shell-muted);
+  border: 1px solid var(--shell-hairline);
+  background: transparent;
+  transition:
+    background-color var(--sidebar-transition),
+    color var(--sidebar-transition),
+    border-color var(--sidebar-transition);
+}
+
+.fs-toolbar-btn:hover,
+.fs-toolbar-btn:focus-visible {
+  background: var(--shell-hover-bg);
+  color: var(--shell-ink);
+  outline: none;
+}
+
+.floating-mobile-drawer {
+  background: var(--shell-sidebar-bg) !important;
+  color: var(--shell-ink) !important;
+  border-right: 1px solid var(--shell-sidebar-border);
+  box-shadow: var(--shell-sidebar-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-shell-canvas,
+  .floating-shell-sidebar,
+  .floating-shell-resize-handle::after,
+  .fs-nav-item,
+  .fs-toolbar-btn {
+    transition: none !important;
   }
 }
 

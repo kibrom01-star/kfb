@@ -346,7 +346,7 @@ export function HcbStockView() {
                   <p className="text-[10px] text-muted-foreground flex justify-between">
                     <span>Asset value:</span>
                     <span className="font-semibold text-slate-700">
-                      {formatNumber(totalStock)} × {currentRate} Br
+                      {formatNumber(totalStock)} × {formatCurrency(currentRate)}
                     </span>
                   </p>
                 </div>

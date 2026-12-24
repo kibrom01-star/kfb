@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useData } from "../../context/DataContext";
 import {
-  formatCurrency,
+  formatExactCurrency as formatCurrency,
   formatNumber,
   formatDateWithDay,
   formatGregorianDateWithDay,
@@ -143,6 +143,7 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
     data.grossTotal ?? (lineItemsGross > 0 ? lineItemsGross : (data.totalPrice ?? 0) + whtAmount);
   const totalAmount =
     data.totalPrice ?? Math.max(0, grossAmount - whtAmount);
+  const displayTotal = grossAmount > 0 ? grossAmount : totalAmount;
   const copiesToRender: readonly string[] =
     printMode === "three"
       ? THREE_COPY_LABELS
@@ -163,7 +164,10 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
     address: companyAddress,
     tin: companyTin,
   } = getCompanyPrintDetails(company);
+  const cashierName = (company?.cashier_name || "").trim();
   const isBlank = Boolean(data.isBlankTemplate);
+  const enStyle = { fontSize: "13px", lineHeight: 1.25 } as const;
+  const amStyle = { fontSize: "12px", lineHeight: 1.25 } as const;
   const effectiveCustomerName = isBlank ? data.customerName?.trim() || "" : data.customerName;
   const normalizedDataInvoiceNo = toGdnDocumentNumber(data.invoiceNo);
   const allKnownInvoiceNos = [
@@ -254,9 +258,17 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
               </div>
 
               <div className="flex items-baseline justify-between gap-4 pt-2 border-t border-slate-400">
-                <h2 className="text-sm sm:text-base font-black text-slate-950 font-sans tracking-wider uppercase">
-                  GOODS DELIVERY NOTE
-                </h2>
+                <div>
+                  <h2
+                    className="font-black text-slate-950 font-sans tracking-wider uppercase"
+                    style={{ fontSize: "15px", lineHeight: 1.25 }}
+                  >
+                    GOODS DELIVERY NOTE
+                  </h2>
+                  <span className="font-bold text-slate-700 font-sans block" style={amStyle}>
+                    የዕቃ ማስረከቢያ ሰነድ
+                  </span>
+                </div>
                 <div className="text-right">
                   <p className="text-lg sm:text-xl font-black text-slate-950 font-mono tracking-tight leading-none">
                     #{sheetInvoiceNo ? sheetInvoiceNo : "______-__________"}
@@ -266,48 +278,50 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
             </div>
 
             {/* Blank Info Grid (Customer Card + Invoice # Pre-filled when opened from Customer) */}
-            <div className="grid grid-cols-2 gap-4 text-xs border-b border-slate-400 pb-3">
+            <div className="grid grid-cols-2 gap-4 border-b border-slate-400 pb-3">
               <div className="space-y-2">
                 <div>
-                  <span className="text-[11px] uppercase font-bold text-slate-700 block">
+                  <span className="uppercase font-bold text-slate-700 block" style={enStyle}>
                     Deliver To / Customer Name:
                   </span>
+                  <span className="font-bold text-slate-600 block" style={amStyle}>
+                    የደንበኛው / የድርጅቱ ስም:
+                  </span>
                   {effectiveCustomerName ? (
-                    <p className="text-sm sm:text-base font-black text-slate-950 mt-0.5">
+                    <p
+                      className="font-black text-slate-950 mt-0.5"
+                      style={{ fontSize: "15px", lineHeight: 1.25 }}
+                    >
                       {effectiveCustomerName}
                     </p>
                   ) : (
                     <div className="h-5 border-b border-slate-700 w-full" />
                   )}
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <span className="text-[11px] uppercase font-bold text-slate-700 block">Tel:</span>
-                    {data.customerPhone ? (
-                      <p className="text-xs font-mono font-bold text-slate-950 mt-0.5">
-                        {data.customerPhone}
-                      </p>
-                    ) : (
-                      <div className="h-4 border-b border-slate-700 w-full" />
-                    )}
-                  </div>
-                  <div>
-                    <span className="text-[11px] uppercase font-bold text-slate-700 block">Customer TIN:</span>
-                    {data.customerTin ? (
-                      <p className="text-xs font-mono font-bold text-slate-950 mt-0.5">
-                        {data.customerTin}
-                      </p>
-                    ) : (
-                      <div className="h-4 border-b border-slate-700 w-full" />
-                    )}
-                  </div>
+                <div>
+                  <span className="uppercase font-bold text-slate-700 block" style={enStyle}>
+                    Customer TIN:
+                  </span>
+                  <span className="font-bold text-slate-600 block" style={amStyle}>
+                    የግብር ከፋይ መለያ (TIN):
+                  </span>
+                  {data.customerTin ? (
+                    <p className="font-mono font-bold text-slate-950 mt-0.5" style={enStyle}>
+                      {data.customerTin}
+                    </p>
+                  ) : (
+                    <div className="h-4 border-b border-slate-700 w-full" />
+                  )}
                 </div>
                 <div>
-                  <span className="text-[11px] uppercase font-bold text-slate-700 block">
+                  <span className="uppercase font-bold text-slate-700 block" style={enStyle}>
                     Delivery Site / Address:
                   </span>
+                  <span className="font-bold text-slate-600 block" style={amStyle}>
+                    የመረከቢያ ቦታ / አድራሻ:
+                  </span>
                   {data.deliveryLocation ? (
-                    <p className="text-xs font-bold text-slate-900 mt-0.5">
+                    <p className="font-bold text-slate-900 mt-0.5" style={enStyle}>
                       {data.deliveryLocation}
                     </p>
                   ) : (
@@ -318,11 +332,14 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
 
               <div className="text-right space-y-2">
                 <div>
-                  <span className="text-[11px] uppercase font-bold text-slate-700 block">
-                    Date (GC / EC):
+                  <span className="uppercase font-bold text-slate-700 block" style={enStyle}>
+                    Date:
                   </span>
-                  <p className="text-xs font-mono font-bold text-slate-900 mt-1">
-                    ____ / ____ / 20____ &nbsp; (EC: ____ / ____ / ____)
+                  <span className="font-bold text-slate-600 block" style={amStyle}>
+                    ቀን:
+                  </span>
+                  <p className="font-mono font-bold text-slate-900 mt-1" style={enStyle}>
+                    ___/____/20____
                   </p>
                 </div>
               </div>
@@ -330,20 +347,38 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
 
             {/* Empty 4-Row Writable Table */}
             <div className="space-y-2">
-              <table className="w-full text-xs text-left border border-slate-900 bg-transparent">
-                <thead className="bg-transparent text-slate-950 font-black border-b-2 border-slate-900 uppercase text-[11px]">
+              <table className="w-full text-left border border-slate-900 bg-transparent">
+                <thead className="bg-transparent text-slate-950 font-black border-b-2 border-slate-900">
                   <tr>
-                    <th className="py-2 px-2.5 border-r border-slate-400 w-10">No.</th>
-                    <th className="py-2 px-3 border-r border-slate-400">HCB Block Type / Description</th>
-                    <th className="py-2 px-3 border-r border-slate-400 text-right w-24">Qty (Blocks)</th>
-                    <th className="py-2 px-3 border-r border-slate-400 text-right w-24">Unit Price</th>
-                    <th className="py-2 px-3 text-right w-28">Total Amount</th>
+                    <th className="py-2 px-2.5 border-r border-slate-400 w-12 align-top">
+                      <span className="block uppercase" style={enStyle}>No.</span>
+                      <span className="block font-bold text-slate-700 mt-0.5" style={amStyle}>ተ.ቁ</span>
+                    </th>
+                    <th className="py-2 px-3 border-r border-slate-400 align-top">
+                      <span className="block uppercase" style={enStyle}>HCB Block Type / Description</span>
+                      <span className="block font-bold text-slate-700 mt-0.5" style={amStyle}>የዕቃው ዓይነት / መግለጫ</span>
+                    </th>
+                    <th className="py-2 px-3 border-r border-slate-400 text-right w-28 align-top">
+                      <span className="block uppercase" style={enStyle}>Qty (Blocks)</span>
+                      <span className="block font-bold text-slate-700 mt-0.5" style={amStyle}>ብዛት</span>
+                    </th>
+                    <th className="py-2 px-3 border-r border-slate-400 text-right w-28 align-top">
+                      <span className="block uppercase" style={enStyle}>Unit Price</span>
+                      <span className="block font-bold text-slate-700 mt-0.5" style={amStyle}>የአንዱ ዋጋ</span>
+                    </th>
+                    <th className="py-2 px-3 text-right w-32 align-top">
+                      <span className="block uppercase" style={enStyle}>Total Amount</span>
+                      <span className="block font-bold text-slate-700 mt-0.5" style={amStyle}>ጠቅላላ ዋጋ</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-400 bg-transparent">
                   {[1, 2, 3, 4].map((rowNum) => (
                     <tr key={rowNum} className="h-9 bg-transparent">
-                      <td className="py-2 px-2.5 font-bold font-mono border-r border-slate-400 text-center">
+                      <td
+                        className="py-2 px-2.5 font-bold font-mono border-r border-slate-400 text-center"
+                        style={enStyle}
+                      >
                         {rowNum}
                       </td>
                       <td className="py-2 px-3 border-r border-slate-400" />
@@ -355,14 +390,16 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
                 </tbody>
                 <tfoot>
                   <tr className="bg-transparent font-bold border-t-2 border-slate-900 h-9">
-                    <td colSpan={2} className="py-2 px-3 text-slate-950 uppercase text-[11px] border-r border-slate-400">
-                      Total Load
+                    <td colSpan={2} className="py-2 px-3 text-slate-950 border-r border-slate-400">
+                      <span className="block uppercase" style={enStyle}>Total Load</span>
+                      <span className="block font-semibold text-slate-700" style={amStyle}>ጠቅላላ ጭነት</span>
                     </td>
                     <td className="py-2 px-3 text-right font-mono text-slate-900 border-r border-slate-400">
                       &nbsp;
                     </td>
-                    <td className="py-2 px-3 text-right text-slate-950 text-[11px] uppercase border-r border-slate-400">
-                      Total:
+                    <td className="py-2 px-3 text-right text-slate-950 border-r border-slate-400">
+                      <span className="block uppercase" style={enStyle}>Total:</span>
+                      <span className="block font-semibold text-slate-700" style={amStyle}>ጠቅላላ ድምር:</span>
                     </td>
                     <td className="py-2 px-3 text-right font-mono text-slate-900">
                       &nbsp;
@@ -371,76 +408,94 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
                 </tfoot>
               </table>
 
-              <div className="px-3 py-2 border border-slate-900 bg-transparent text-xs">
+              <div className="px-3 py-2 border border-slate-900 bg-transparent">
                 <div className="flex items-end gap-2">
-                  <span className="text-[11px] uppercase font-bold text-slate-800 shrink-0">
-                    Amount in Words:
-                  </span>
+                  <div className="shrink-0">
+                    <span className="uppercase font-bold text-slate-800 block" style={enStyle}>
+                      Amount in Words:
+                    </span>
+                    <span className="font-semibold text-slate-700 block" style={amStyle}>
+                      የገንዘቡ ልክ በፊደል:
+                    </span>
+                  </div>
                   <div className="flex-1 h-4 border-b border-slate-700" />
                 </div>
               </div>
             </div>
 
             {/* Blank Transport & Logistics Box */}
-            <div className="p-3 border border-slate-900 bg-transparent text-xs space-y-2.5">
-              <span className="text-[11px] uppercase font-bold text-slate-700 block">
-                Transport &amp; Delivery Logistics
-              </span>
+            <div className="p-3 border border-slate-900 bg-transparent space-y-2.5">
+              <div>
+                <span className="uppercase font-bold text-slate-700 block" style={enStyle}>
+                  Transport &amp; Delivery Logistics
+                </span>
+                <span className="font-bold text-slate-600 block" style={amStyle}>
+                  የትራንስፖርት እና የማስረከቢያ መረጃ
+                </span>
+              </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <span className="text-[11px] text-slate-700 block">Truck License Plate:</span>
+                  <span className="font-semibold text-slate-700 block" style={enStyle}>Truck License Plate:</span>
+                  <span className="text-slate-600 block" style={amStyle}>የመኪና ታርጋ:</span>
                   <div className="h-5 border-b border-slate-700 w-full" />
                 </div>
                 <div>
-                  <span className="text-[11px] text-slate-700 block">Driver / Transporter:</span>
+                  <span className="font-semibold text-slate-700 block" style={enStyle}>Driver / Transporter:</span>
+                  <span className="text-slate-600 block" style={amStyle}>ሹፌር / አጓጓዥ:</span>
                   <div className="h-5 border-b border-slate-700 w-full" />
                 </div>
                 <div>
-                  <span className="text-[11px] text-slate-700 block">Prepared / Released By:</span>
+                  <span className="font-semibold text-slate-700 block" style={enStyle}>Prepared / Released By:</span>
+                  <span className="text-slate-600 block" style={amStyle}>ያዘጋጀው / ያወጣው:</span>
                   <div className="h-5 border-b border-slate-700 w-full" />
                 </div>
               </div>
-              <div className="pt-1 border-t border-slate-300 flex items-end gap-2 text-xs text-slate-900">
-                <span className="font-bold text-slate-950 shrink-0">Notes:</span>
+              <div className="pt-1 border-t border-slate-300 flex items-end gap-2 text-slate-900">
+                <div className="shrink-0">
+                  <span className="font-bold text-slate-950 block" style={enStyle}>Notes:</span>
+                  <span className="text-slate-700 block" style={amStyle}>ማስታወሻ:</span>
+                </div>
                 <div className="flex-1 h-4 border-b border-slate-700" />
               </div>
             </div>
 
             {/* Signatures Section */}
-            <div className="pt-4 border-t border-slate-400 grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-5 text-[11px] text-slate-800 font-sans">
+            <div className="pt-4 border-t border-slate-400 grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-5 text-slate-800 font-sans">
               <div>
-                <p className="font-bold text-slate-950 uppercase">Issued By ({companyName})</p>
-                <p className="text-[9.5px] font-semibold text-slate-700 leading-tight mt-0.5">
-                  ያወጣው / ያስረከበው ({companyName})
+                <p className="font-bold text-slate-950 uppercase" style={enStyle}>
+                  Issued By ({companyName})
+                </p>
+                <p className="font-semibold text-slate-700 mt-0.5" style={amStyle}>
+                  ያወጣው / ያስረከበው
                 </p>
                 <div className="h-10 border-b border-dashed border-slate-600 w-full mt-1.5" />
-                <p className="text-[10px] text-slate-700 mt-1">
-                  Signature &amp; Date <span className="text-[9px] text-slate-600">· ፊርማ እና ቀን</span>
-                </p>
+                <p className="text-slate-700 mt-1" style={enStyle}>Signature &amp; Date</p>
+                <p className="text-slate-600" style={amStyle}>ፊርማ እና ቀን</p>
               </div>
               <div>
-                <p className="font-bold text-slate-950 uppercase">Transporter / Driver</p>
-                <p className="text-[9.5px] font-semibold text-slate-700 leading-tight mt-0.5">
+                <p className="font-bold text-slate-950 uppercase" style={enStyle}>
+                  Transporter / Driver
+                </p>
+                <p className="font-semibold text-slate-700 mt-0.5" style={amStyle}>
                   አጓጓዥ / ሹፌር
                 </p>
                 <div className="h-10 border-b border-dashed border-slate-600 w-full mt-1.5" />
-                <p className="text-[10px] text-slate-700 mt-1">
-                  Signature &amp; Date <span className="text-[9px] text-slate-600">· ፊርማ እና ቀን</span>
-                </p>
+                <p className="text-slate-700 mt-1" style={enStyle}>Signature &amp; Date</p>
+                <p className="text-slate-600" style={amStyle}>ፊርማ እና ቀን</p>
               </div>
               <div>
-                <p className="font-bold text-slate-950 uppercase">Site Delivery Receiver</p>
-                <p className="text-[9.5px] font-semibold text-slate-700 leading-tight mt-0.5">
+                <p className="font-bold text-slate-950 uppercase" style={enStyle}>
+                  Site Delivery Receiver
+                </p>
+                <p className="font-semibold text-slate-700 mt-0.5" style={amStyle}>
                   ተቀባይ (በሳይቱ የተረከበው)
                 </p>
                 <div className="h-5 border-b border-dashed border-slate-600 w-full mt-1" />
-                <p className="text-[10px] text-slate-700 mt-0.5">
-                  Receiver Name <span className="text-[9px] text-slate-600">· የተቀባይ ስም</span>
-                </p>
+                <p className="text-slate-700 mt-0.5" style={enStyle}>Receiver Name</p>
+                <p className="text-slate-600" style={amStyle}>የተቀባይ ስም</p>
                 <div className="h-5 border-b border-dashed border-slate-600 w-full mt-1.5" />
-                <p className="text-[10px] text-slate-700 mt-0.5">
-                  Signature &amp; Date <span className="text-[9px] text-slate-600">· ፊርማ እና ቀን</span>
-                </p>
+                <p className="text-slate-700 mt-0.5" style={enStyle}>Signature &amp; Date</p>
+                <p className="text-slate-600" style={amStyle}>ፊርማ እና ቀን</p>
               </div>
             </div>
 
@@ -485,15 +540,23 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
             </div>
 
             <div className="flex items-baseline justify-between gap-4 pt-2 border-t border-slate-400">
-              <h2 className="text-sm sm:text-base font-black text-slate-950 font-sans tracking-wider uppercase">
-                GOODS DELIVERY NOTE
-              </h2>
+              <div>
+                <h2
+                  className="font-black text-slate-950 font-sans tracking-wider uppercase"
+                  style={{ fontSize: "15px", lineHeight: 1.25 }}
+                >
+                  GOODS DELIVERY NOTE
+                </h2>
+                <span className="font-bold text-slate-700 font-sans block" style={amStyle}>
+                  የዕቃ ማስረከቢያ ሰነድ
+                </span>
+              </div>
               <div className="text-right">
                 <p className="text-xl sm:text-2xl font-black text-slate-950 font-mono tracking-tight leading-none">
                   #{normalizedDataInvoiceNo || "GDN"}
                 </p>
                 {data.tripNumber && (
-                  <p className="text-xs text-slate-800 font-bold mt-1">
+                  <p className="text-slate-800 font-bold mt-1" style={enStyle}>
                     Trip #{data.tripNumber}
                   </p>
                 )}
@@ -502,20 +565,45 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
           </div>
 
           {/* Document Info Grid */}
-          <div className="grid grid-cols-2 gap-4 text-xs border-b border-slate-400 pb-3">
+          <div className="grid grid-cols-2 gap-4 border-b border-slate-400 pb-3">
             <div className="space-y-1">
-              <span className="text-[11px] uppercase font-bold text-slate-700 block">Deliver To / Customer:</span>
-              <p className="text-base font-black text-slate-950">{data.customerName}</p>
+              <div>
+                <span className="uppercase font-bold text-slate-700 block" style={enStyle}>
+                  Deliver To / Customer:
+                </span>
+                <span className="font-bold text-slate-600 block" style={amStyle}>
+                  የደንበኛው / የድርጅቱ ስም:
+                </span>
+              </div>
+              <p
+                className="font-black text-slate-950"
+                style={{ fontSize: "15px", lineHeight: 1.25 }}
+              >
+                {data.customerName}
+              </p>
               {data.customerPhone && (
-                <p className="text-xs sm:text-sm text-slate-900 font-bold font-mono">Tel: {data.customerPhone}</p>
+                <p className="text-slate-900 font-bold" style={enStyle}>
+                  <span>Tel</span>{" "}
+                  <span className="text-slate-600 font-semibold" style={amStyle}>(ስልክ)</span>:{" "}
+                  <span className="font-mono">{data.customerPhone}</span>
+                </p>
               )}
               {data.customerTin && (
-                <p className="text-xs sm:text-sm text-slate-900 font-bold font-mono">TIN: {data.customerTin}</p>
+                <p className="text-slate-900 font-bold" style={enStyle}>
+                  <span>TIN</span>{" "}
+                  <span className="text-slate-600 font-semibold" style={amStyle}>(የግብር ከፋይ መለያ)</span>:{" "}
+                  <span className="font-mono">{data.customerTin}</span>
+                </p>
               )}
               {data.deliveryLocation?.trim() && (
                 <div className="pt-0.5">
-                  <span className="text-[11px] uppercase font-bold text-slate-700 block">Delivery Site / Address:</span>
-                  <p className="text-xs sm:text-sm font-bold text-slate-900">
+                  <span className="uppercase font-bold text-slate-700 block" style={enStyle}>
+                    Delivery Site / Address:
+                  </span>
+                  <span className="font-bold text-slate-600 block" style={amStyle}>
+                    የመረከቢያ ቦታ / አድራሻ:
+                  </span>
+                  <p className="font-bold text-slate-900" style={enStyle}>
                     {data.deliveryLocation.trim()}
                   </p>
                 </div>
@@ -524,20 +612,43 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
 
             <div className="text-right space-y-1.5">
               <div>
-                <span className="text-[11px] uppercase font-bold text-slate-700 block">Dispatch Date:</span>
-                <p className="text-xs sm:text-sm font-bold text-slate-950">{formatGregorianDateWithDay(data.date)}</p>
-                <p className="text-xs text-slate-800 font-semibold">EC: {formatDateWithDay(data.date)}</p>
+                <span className="uppercase font-bold text-slate-700 block" style={enStyle}>
+                  Dispatch Date:
+                </span>
+                <span className="font-bold text-slate-600 block" style={amStyle}>
+                  የመላኪያ ቀን:
+                </span>
+                <p className="font-bold text-slate-950" style={enStyle}>
+                  {formatGregorianDateWithDay(data.date)}
+                </p>
+                <p className="text-slate-800 font-semibold" style={amStyle}>
+                  EC: {formatDateWithDay(data.date)}
+                </p>
               </div>
               {data.orderNumber && (
                 <div className="mt-1">
-                  <span className="text-[11px] uppercase font-bold text-slate-700 block">Contract / Order Ref:</span>
-                  <p className="text-xs sm:text-sm font-mono font-bold text-slate-950">{data.orderNumber}</p>
+                  <span className="uppercase font-bold text-slate-700 block" style={enStyle}>
+                    Contract / Order Ref:
+                  </span>
+                  <span className="font-bold text-slate-600 block" style={amStyle}>
+                    የውል / የትዕዛዝ ቁጥር:
+                  </span>
+                  <p className="font-mono font-bold text-slate-950" style={enStyle}>
+                    {data.orderNumber}
+                  </p>
                 </div>
               )}
               {data.fsNo?.trim() && (
                 <div className="mt-1">
-                  <span className="text-[11px] uppercase font-bold text-slate-700 block">Commercial Invoice (FS No #):</span>
-                  <p className="text-xs sm:text-sm font-mono font-bold text-slate-950">{data.fsNo.trim()}</p>
+                  <span className="uppercase font-bold text-slate-700 block" style={enStyle}>
+                    Commercial Invoice (FS No #):
+                  </span>
+                  <span className="font-bold text-slate-600 block" style={amStyle}>
+                    የሽያጭ ደረሰኝ (FS ቁ.):
+                  </span>
+                  <p className="font-mono font-bold text-slate-950" style={enStyle}>
+                    {data.fsNo.trim()}
+                  </p>
                 </div>
               )}
             </div>
@@ -545,14 +656,29 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
 
           {/* Itemized Delivery Table (No Background Shading) */}
           <div className="space-y-2">
-            <table className="w-full text-xs text-left border border-slate-900 bg-transparent">
-              <thead className="bg-transparent text-slate-950 font-bold border-b-2 border-slate-900 uppercase text-[11px] tracking-wide">
+            <table className="w-full text-left border border-slate-900 bg-transparent">
+              <thead className="bg-transparent text-slate-950 font-bold border-b-2 border-slate-900">
                 <tr>
-                  <th className="py-2.5 px-3 border-r border-slate-300">Item #</th>
-                  <th className="py-2.5 px-3 border-r border-slate-300">Product Description</th>
-                  <th className="py-2.5 px-3 text-right border-r border-slate-300">Dispatched Qty</th>
-                  <th className="py-2.5 px-3 text-right border-r border-slate-300">Unit Price</th>
-                  <th className="py-2.5 px-3 text-right">Total Amount</th>
+                  <th className="py-2.5 px-3 border-r border-slate-300 align-top">
+                    <span className="block uppercase" style={enStyle}>Item #</span>
+                    <span className="block font-bold text-slate-700 mt-0.5" style={amStyle}>ተ.ቁ</span>
+                  </th>
+                  <th className="py-2.5 px-3 border-r border-slate-300 align-top">
+                    <span className="block uppercase" style={enStyle}>Product Description</span>
+                    <span className="block font-bold text-slate-700 mt-0.5" style={amStyle}>የዕቃው ዓይነት / መግለጫ</span>
+                  </th>
+                  <th className="py-2.5 px-3 text-right border-r border-slate-300 align-top">
+                    <span className="block uppercase" style={enStyle}>Dispatched Qty</span>
+                    <span className="block font-bold text-slate-700 mt-0.5" style={amStyle}>ብዛት</span>
+                  </th>
+                  <th className="py-2.5 px-3 text-right border-r border-slate-300 align-top">
+                    <span className="block uppercase" style={enStyle}>Unit Price</span>
+                    <span className="block font-bold text-slate-700 mt-0.5" style={amStyle}>የአንዱ ዋጋ</span>
+                  </th>
+                  <th className="py-2.5 px-3 text-right align-top">
+                    <span className="block uppercase" style={enStyle}>Total Amount</span>
+                    <span className="block font-bold text-slate-700 mt-0.5" style={amStyle}>ጠቅላላ ዋጋ</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-300 bg-transparent">
@@ -562,88 +688,112 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
                     item.totalPrice ?? (Number(item.quantity) || 0) * (Number(item.unitPrice) || 0);
                   return (
                     <tr key={`${item.hcbTypeCode || "item"}-${rowIdx}`} className="bg-transparent">
-                      <td className="py-2 px-3 font-bold font-mono border-r border-slate-300">{rowIdx + 1}</td>
+                      <td
+                        className="py-2 px-3 font-bold font-mono border-r border-slate-300"
+                        style={enStyle}
+                      >
+                        {rowIdx + 1}
+                      </td>
                       <td className="py-2 px-3 border-r border-slate-300">
-                        <div className="font-bold text-slate-950">{lineDesc}</div>
+                        <div className="font-bold text-slate-950" style={enStyle}>{lineDesc}</div>
                         {item.hcbTypeName && item.hcbTypeName !== item.hcbTypeCode && (
-                          <div className="text-[11px] text-slate-700">{item.hcbTypeName}</div>
+                          <div className="text-slate-700" style={amStyle}>{item.hcbTypeName}</div>
                         )}
                       </td>
-                      <td className="py-2 px-3 text-right font-black tabular-nums text-slate-950 border-r border-slate-300">
+                      <td
+                        className="py-2 px-3 text-right font-black tabular-nums text-slate-950 border-r border-slate-300"
+                        style={enStyle}
+                      >
                         {formatNumber(item.quantity)} blocks
                       </td>
-                      <td className="py-2 px-3 text-right tabular-nums text-slate-900 font-semibold border-r border-slate-300">
+                      <td
+                        className="py-2 px-3 text-right tabular-nums text-slate-900 font-semibold border-r border-slate-300"
+                        style={enStyle}
+                      >
                         {item.unitPrice ? formatCurrency(item.unitPrice) : "—"}
                       </td>
-                      <td className="py-2 px-3 text-right font-black tabular-nums text-slate-950">
+                      <td
+                        className="py-2 px-3 text-right font-black tabular-nums text-slate-950"
+                        style={enStyle}
+                      >
                         {lineAmount ? formatCurrency(lineAmount) : "—"}
                       </td>
                     </tr>
                   );
                 })}
+                {Array.from({ length: lineItems.length < 3 ? 2 : 1 }).map((_, emptyIdx) => (
+                  <tr key={`empty-row-${emptyIdx}`} className="h-9 bg-transparent">
+                    <td className="py-2 px-3 border-r border-slate-300">&nbsp;</td>
+                    <td className="py-2 px-3 border-r border-slate-300">&nbsp;</td>
+                    <td className="py-2 px-3 border-r border-slate-300">&nbsp;</td>
+                    <td className="py-2 px-3 border-r border-slate-300">&nbsp;</td>
+                    <td className="py-2 px-3">&nbsp;</td>
+                  </tr>
+                ))}
               </tbody>
               <tfoot>
                 <tr className="bg-transparent font-bold border-t-2 border-slate-900">
-                  <td colSpan={2} className="py-2 px-3 text-slate-900 uppercase text-[11px] border-r border-slate-300">
-                    Total Dispatched Load ({lineItems.length} {lineItems.length === 1 ? "Item" : "Items"})
+                  <td colSpan={2} className="py-2 px-3 text-slate-900 border-r border-slate-300">
+                    <span className="block uppercase" style={enStyle}>
+                      Total Dispatched Load ({lineItems.length} {lineItems.length === 1 ? "Item" : "Items"})
+                    </span>
+                    <span className="block font-semibold text-slate-700" style={amStyle}>
+                      ጠቅላላ የተላከ ጭነት
+                    </span>
                   </td>
-                  <td className="py-2 px-3 text-right tabular-nums text-slate-950 font-black border-r border-slate-300">
+                  <td
+                    className="py-2 px-3 text-right tabular-nums text-slate-950 font-black border-r border-slate-300"
+                    style={enStyle}
+                  >
                     {formatNumber(totalQty)} blocks
                   </td>
-                  <td className="py-2 px-3 text-right text-slate-900 text-[11px] uppercase border-r border-slate-300">
-                    {whtAmount > 0 ? "Gross (Incl. VAT):" : "Total:"}
+                  <td className="py-2 px-3 text-right text-slate-900 border-r border-slate-300">
+                    <span className="block uppercase" style={enStyle}>Total:</span>
+                    <span className="block font-semibold text-slate-700" style={amStyle}>ጠቅላላ ድምር:</span>
                   </td>
-                  <td className="py-2 px-3 text-right tabular-nums text-slate-950 font-black text-sm">
-                    {whtAmount > 0
-                      ? grossAmount
-                        ? formatCurrency(grossAmount)
-                        : "—"
-                      : totalAmount
-                      ? formatCurrency(totalAmount)
-                      : "—"}
+                  <td
+                    className="py-2 px-3 text-right tabular-nums text-slate-950 font-black"
+                    style={{ fontSize: "14px", lineHeight: 1.25 }}
+                  >
+                    {displayTotal ? formatCurrency(displayTotal) : "—"}
                   </td>
                 </tr>
-                {whtAmount > 0 && (
-                  <>
-                    <tr className="bg-transparent border-t border-slate-300 text-xs">
-                      <td colSpan={4} className="py-1.5 px-3 text-right text-slate-800 font-semibold border-r border-slate-300">
-                        Less 3% WHT (of Before VAT {formatCurrency(grossAmount / 1.15)}):
-                      </td>
-                      <td className="py-1.5 px-3 text-right tabular-nums text-slate-950 font-bold">
-                        -{formatCurrency(whtAmount)}
-                      </td>
-                    </tr>
-                    <tr className="bg-transparent font-bold border-t-2 border-slate-900">
-                      <td colSpan={4} className="py-2 px-3 text-right text-slate-950 text-[11px] uppercase border-r border-slate-300">
-                        Net Payable Total:
-                      </td>
-                      <td className="py-2 px-3 text-right tabular-nums text-slate-950 font-black text-sm">
-                        {totalAmount ? formatCurrency(totalAmount) : "—"}
-                      </td>
-                    </tr>
-                  </>
-                )}
               </tfoot>
             </table>
 
             {/* Amount in Words */}
-            <div className="px-3 py-2 border border-slate-900 bg-transparent text-xs flex flex-wrap items-baseline gap-1.5">
-              <span className="text-[11px] uppercase font-bold text-slate-800">Amount in Words:</span>
-              <span className="font-bold text-slate-950">
-                {totalAmount > 0 ? amountInEnglishWords(totalAmount) : "—"}
+            <div className="px-3 py-2 border border-slate-900 bg-transparent flex flex-wrap items-baseline gap-2">
+              <div>
+                <span className="uppercase font-bold text-slate-800 block" style={enStyle}>
+                  Amount in Words:
+                </span>
+                <span className="font-semibold text-slate-700 block" style={amStyle}>
+                  የገንዘቡ ልክ በፊደል:
+                </span>
+              </div>
+              <span className="font-bold text-slate-950" style={enStyle}>
+                {displayTotal > 0 ? amountInEnglishWords(displayTotal) : "—"}
               </span>
             </div>
           </div>
 
           {/* Order Progress Note if Applicable (Per HCB Block Type) */}
           {data.orderProgressByType && data.orderProgressByType.length > 0 ? (
-            <div className="p-2.5 border border-slate-900 bg-transparent text-xs space-y-1.5">
-              <span className="font-semibold text-slate-800 block">Contract Order Progress:</span>
+            <div className="p-2.5 border border-slate-900 bg-transparent space-y-1.5">
+              <div>
+                <span className="font-bold text-slate-800 block" style={enStyle}>
+                  Contract Order Progress:
+                </span>
+                <span className="font-semibold text-slate-600 block" style={amStyle}>
+                  የትዕዛዝ አፈጻጸም:
+                </span>
+              </div>
               <div className="space-y-1">
                 {data.orderProgressByType.map((prog, progIdx) => (
                   <div
                     key={`${prog.hcbTypeCode}-${progIdx}`}
                     className="flex flex-wrap items-center justify-between gap-2 font-mono font-bold text-slate-950"
+                    style={enStyle}
                   >
                     <span>{prog.hcbTypeCode}</span>
                     <span>
@@ -663,9 +813,16 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
           ) : (
             data.remainingQty !== undefined &&
             data.orderTotalQty !== undefined && (
-              <div className="p-2.5 border border-slate-900 bg-transparent text-xs flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-slate-800">Contract Order Progress:</span>
-                <span className="font-mono font-bold text-slate-950">
+              <div className="p-2.5 border border-slate-900 bg-transparent flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="font-bold text-slate-800 block" style={enStyle}>
+                    Contract Order Progress:
+                  </span>
+                  <span className="font-semibold text-slate-600 block" style={amStyle}>
+                    የትዕዛዝ አፈጻጸም:
+                  </span>
+                </div>
+                <span className="font-mono font-bold text-slate-950" style={enStyle}>
                   {formatNumber(Math.max(0, data.orderTotalQty - data.remainingQty))} of{" "}
                   {formatNumber(data.orderTotalQty)} blocks
                   {data.hcbTypeCode ? ` ${data.hcbTypeCode}` : ""}
@@ -682,27 +839,35 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
           )}
 
           {/* Transport & Haulage Logistics (No Background Shading) */}
-          <div className="p-3 border border-slate-900 bg-transparent text-xs space-y-1.5">
-            <span className="text-[11px] uppercase font-bold text-slate-700 block">
-              Transport &amp; Dispatch Logistics
-            </span>
+          <div className="p-3 border border-slate-900 bg-transparent space-y-2">
+            <div>
+              <span className="uppercase font-bold text-slate-700 block" style={enStyle}>
+                Transport &amp; Dispatch Logistics
+              </span>
+              <span className="font-bold text-slate-600 block" style={amStyle}>
+                የትራንስፖርት እና የማስረከቢያ መረጃ
+              </span>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div>
-                <span className="text-[11px] text-slate-700 block">Truck License Plate:</span>
-                <span className="font-mono font-bold text-slate-950">
+                <span className="font-semibold text-slate-700 block" style={enStyle}>Truck License Plate:</span>
+                <span className="text-slate-600 block" style={amStyle}>የመኪና ታርጋ:</span>
+                <span className="font-mono font-bold text-slate-950" style={enStyle}>
                   {data.truckPlate || "—"}
                 </span>
               </div>
               <div>
-                <span className="text-[11px] text-slate-700 block">Driver / Transporter:</span>
-                <span className="font-semibold text-slate-950">
+                <span className="font-semibold text-slate-700 block" style={enStyle}>Driver / Transporter:</span>
+                <span className="text-slate-600 block" style={amStyle}>ሹፌር / አጓጓዥ:</span>
+                <span className="font-semibold text-slate-950" style={enStyle}>
                   {data.driverName || "—"}
                 </span>
               </div>
               <div>
-                <span className="text-[11px] text-slate-700 block">Plant Gate Dispatcher:</span>
-                <span className="font-semibold text-slate-950">
-                  {data.dispatcherName || "Rozi"}
+                <span className="font-semibold text-slate-700 block" style={enStyle}>Plant Gate Dispatcher:</span>
+                <span className="text-slate-600 block" style={amStyle}>ያዘጋጀው / ያወጣው:</span>
+                <span className="font-semibold text-slate-950" style={enStyle}>
+                  {cashierName || data.dispatcherName || "—"}
                 </span>
               </div>
             </div>
@@ -721,8 +886,9 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
               if (!dispatchPrefix && !cleanedExtraNotes) return null;
 
               return (
-                <div className="pt-1 border-t border-slate-300 text-xs text-slate-800">
-                  <span className="font-bold text-slate-950">Trip Note: </span>
+                <div className="pt-1 border-t border-slate-300 text-slate-800" style={enStyle}>
+                  <span className="font-bold text-slate-950">Trip Note</span>{" "}
+                  <span className="text-slate-600 font-semibold" style={amStyle}>(ማስታወሻ)</span>:{" "}
                   {dispatchPrefix && (
                     <span className="font-semibold text-slate-950">{dispatchPrefix}</span>
                   )}
@@ -733,8 +899,9 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
               );
             })()}
             {showLoadedFrom && (
-              <div className="pt-1 border-t border-slate-300 text-xs text-slate-900">
-                <span className="font-bold text-slate-950">Loaded From: </span>
+              <div className="pt-1 border-t border-slate-300 text-slate-900" style={enStyle}>
+                <span className="font-bold text-slate-950">Loaded From</span>{" "}
+                <span className="text-slate-600 font-semibold" style={amStyle}>(የተጫነበት)</span>:{" "}
                 <span className="font-mono font-bold text-slate-950">
                   {derivedLoadedFrom || "M1, M2 (________)"}
                 </span>
@@ -743,40 +910,42 @@ export function DeliveryInvoiceModal({ data, onClose }: DeliveryInvoiceModalProp
           </div>
 
           {/* Signatures Section: Factory Dispatcher, Transporter/Driver, Site Delivery Receiver */}
-          <div className="pt-5 border-t border-slate-400 grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-5 text-[11px] text-slate-800 font-sans">
+          <div className="pt-5 border-t border-slate-400 grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-5 text-slate-800 font-sans">
             <div>
-              <p className="font-bold text-slate-950 uppercase">Issued / Dispatched By ({companyName})</p>
-              <p className="text-[9.5px] font-semibold text-slate-700 leading-tight mt-0.5">
-                ያወጣው / ያስረከበው ({companyName})
+              <p className="font-bold text-slate-950 uppercase" style={enStyle}>
+                Issued / Dispatched By ({companyName})
+              </p>
+              <p className="font-semibold text-slate-700 mt-0.5" style={amStyle}>
+                ያወጣው / ያስረከበው
               </p>
               <div className="h-10 border-b border-dashed border-slate-600 w-full mt-1.5" />
-              <p className="text-[10px] text-slate-700 mt-1">
-                Signature &amp; Date <span className="text-[9px] text-slate-600">· ፊርማ እና ቀን</span>
-              </p>
+              <p className="text-slate-700 mt-1" style={enStyle}>Signature &amp; Date</p>
+              <p className="text-slate-600" style={amStyle}>ፊርማ እና ቀን</p>
             </div>
             <div>
-              <p className="font-bold text-slate-950 uppercase">Transporter / Driver</p>
-              <p className="text-[9.5px] font-semibold text-slate-700 leading-tight mt-0.5">
+              <p className="font-bold text-slate-950 uppercase" style={enStyle}>
+                Transporter / Driver
+              </p>
+              <p className="font-semibold text-slate-700 mt-0.5" style={amStyle}>
                 አጓጓዥ / ሹፌር
               </p>
               <div className="h-10 border-b border-dashed border-slate-600 w-full mt-1.5" />
-              <p className="text-[10px] text-slate-700 mt-1">
-                Signature &amp; Date <span className="text-[9px] text-slate-600">· ፊርማ እና ቀን</span>
-              </p>
+              <p className="text-slate-700 mt-1" style={enStyle}>Signature &amp; Date</p>
+              <p className="text-slate-600" style={amStyle}>ፊርማ እና ቀን</p>
             </div>
             <div>
-              <p className="font-bold text-slate-950 uppercase">Site Delivery Receiver</p>
-              <p className="text-[9.5px] font-semibold text-slate-700 leading-tight mt-0.5">
+              <p className="font-bold text-slate-950 uppercase" style={enStyle}>
+                Site Delivery Receiver
+              </p>
+              <p className="font-semibold text-slate-700 mt-0.5" style={amStyle}>
                 ተቀባይ (በሳይቱ የተረከበው)
               </p>
               <div className="h-5 border-b border-dashed border-slate-600 w-full mt-1" />
-              <p className="text-[10px] text-slate-700 mt-0.5">
-                Receiver Name <span className="text-[9px] text-slate-600">· የተቀባይ ስም</span>
-              </p>
+              <p className="text-slate-700 mt-0.5" style={enStyle}>Receiver Name</p>
+              <p className="text-slate-600" style={amStyle}>የተቀባይ ስም</p>
               <div className="h-5 border-b border-dashed border-slate-600 w-full mt-1.5" />
-              <p className="text-[10px] text-slate-700 mt-0.5">
-                Signature &amp; Date <span className="text-[9px] text-slate-600">· ፊርማ እና ቀን</span>
-              </p>
+              <p className="text-slate-700 mt-0.5" style={enStyle}>Signature &amp; Date</p>
+              <p className="text-slate-600" style={amStyle}>ፊርማ እና ቀን</p>
             </div>
           </div>
 
